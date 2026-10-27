@@ -34,7 +34,7 @@ class AuthRepositoryImpl(
 
     private suspend inline fun <reified T> executeAuthRequest(
         operation: String,
-        crossinline block: suspend () -> HttpResponse
+        crossinline block: suspend () -> HttpResponse,
     ): Result<T> {
         return try {
             logger?.debug(TAG, "Executing $operation")
@@ -54,49 +54,49 @@ class AuthRepositoryImpl(
     }
 
     override suspend fun fetchProvidersForEmail(
-        providersForEmailBody: ProvidersForEmailBody
+        providersForEmailBody: ProvidersForEmailBody,
     ): Result<ProvidersForEmailResponse> =
         executeAuthRequest("fetchProvidersForEmail") {
             authService.fetchProvidersForEmail(providersForEmailBody)
         }
 
     override suspend fun signInWithEmailAndPassword(
-        authBody: AuthBody
+        authBody: AuthBody,
     ): Result<SignInEmailResponse> =
         executeAuthRequest("signInWithEmailAndPassword") {
             authService.signInWithEmailAndPassword(authBody)
         }
 
     override suspend fun signInAnonymously(
-        authBody: AuthBody
+        authBody: AuthBody,
     ): Result<SignInAnonymouslyResponse> =
         executeAuthRequest("signInAnonymously") {
             authService.signInAnonymously(authBody)
         }
 
     override suspend fun resetPassword(
-        resetPasswordBody: ResetPasswordBody
+        resetPasswordBody: ResetPasswordBody,
     ): Result<ResetPasswordResponse> =
         executeAuthRequest("resetPassword") {
             authService.resetPassword(resetPasswordBody)
         }
 
     override suspend fun createUserWithEmailAndPassword(
-        authBody: AuthBody
+        authBody: AuthBody,
     ): Result<SignUpEmailResponse> =
         executeAuthRequest("createUserWithEmailAndPassword") {
             authService.createUserWithEmailAndPassword(authBody)
         }
 
     override suspend fun changePassword(
-        changePasswordBody: ChangePasswordBody
+        changePasswordBody: ChangePasswordBody,
     ): Result<ChangePasswordResponse> =
         executeAuthRequest("changePassword") {
             authService.changePassword(changePasswordBody)
         }
 
     override suspend fun deleteUser(
-        deleteAccountBody: DeleteAccountBody
+        deleteAccountBody: DeleteAccountBody,
     ): Result<Unit> =
         executeAuthRequest("deleteUser") {
             authService.deleteAccount(deleteAccountBody)

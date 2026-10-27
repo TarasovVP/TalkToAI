@@ -13,6 +13,7 @@ import com.vnteam.talktoai.data.network.auth.response.ResetPasswordResponse
 import com.vnteam.talktoai.data.network.auth.response.SignInAnonymouslyResponse
 import com.vnteam.talktoai.data.network.auth.response.SignInEmailResponse
 import com.vnteam.talktoai.data.network.auth.response.SignUpEmailResponse
+
 interface AuthRepository {
 
     suspend fun fetchProvidersForEmail(providersForEmailBody: ProvidersForEmailBody): Result<ProvidersForEmailResponse>

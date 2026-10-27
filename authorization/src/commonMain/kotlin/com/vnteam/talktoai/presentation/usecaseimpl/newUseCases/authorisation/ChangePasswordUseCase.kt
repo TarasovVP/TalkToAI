@@ -7,7 +7,7 @@ import com.vnteam.talktoai.domain.repositories.AuthRepository
 import com.vnteam.talktoai.domain.usecase.UseCase
 
 class ChangePasswordUseCase(
-    private val repository: AuthRepository
+    private val repository: AuthRepository,
 ) : UseCase<Pair<String, String>, Result<ChangePasswordResponse>> {
 
     override suspend fun execute(params: Pair<String, String>): Result<ChangePasswordResponse> {

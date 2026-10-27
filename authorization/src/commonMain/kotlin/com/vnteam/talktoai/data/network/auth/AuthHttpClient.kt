@@ -18,7 +18,7 @@ class AuthHttpClient(
     enableLogging: Boolean = false,
     connectTimeoutMillis: Long = 15_000,
     requestTimeoutMillis: Long = 30_000,
-    socketTimeoutMillis: Long = 30_000
+    socketTimeoutMillis: Long = 30_000,
 ) {
     val getHttpClient = HttpClient {
         install(ContentNegotiation) {

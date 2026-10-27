@@ -5,6 +5,7 @@ object AuthConstants {
 
     object OAuth {
         const val GRANT_TYPE = "grant_type"
+
         // GRANT_TYPE_REFRESH_TOKEN is the grant_type value; REFRESH_TOKEN_KEY is the form param name — both happen to equal "refresh_token" per RFC 6749.
         const val GRANT_TYPE_REFRESH_TOKEN = "refresh_token"
         const val REFRESH_TOKEN_KEY = "refresh_token"

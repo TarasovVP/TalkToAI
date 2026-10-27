@@ -12,7 +12,10 @@ class FetchProvidersForEmailUseCase(
 
     override suspend fun execute(params: String?): Result<List<String>> {
         return when (val result = repository.fetchProvidersForEmail(
-            ProvidersForEmailBody(identifier = params, continueUri = AuthConstants.Firebase.CONTINUE_URI_LOCALHOST)
+            ProvidersForEmailBody(
+                identifier = params,
+                continueUri = AuthConstants.Firebase.CONTINUE_URI_LOCALHOST
+            )
         )) {
             is Result.Success -> Result.Success(result.data?.allProviders.orEmpty())
             is Result.Failure -> result

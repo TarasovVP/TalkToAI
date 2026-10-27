@@ -10,7 +10,8 @@ class ReAuthenticateUseCase(private val repository: AuthRepository) :
 
     override suspend fun execute(params: Pair<String, String>): Result<String?> {
         val (email, password) = params
-        return when (val result = repository.reAuthenticate(AuthBody(email, password, returnSecureToken = true))) {
+        return when (val result =
+            repository.reAuthenticate(AuthBody(email, password, returnSecureToken = true))) {
             is Result.Success -> Result.Success(result.data?.idToken)
             is Result.Failure -> Result.Failure(result.errorMessage)
             is Result.Loading -> Result.Loading
