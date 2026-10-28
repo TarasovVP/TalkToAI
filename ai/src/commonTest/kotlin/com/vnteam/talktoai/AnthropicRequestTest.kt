@@ -1,14 +1,13 @@
 package com.vnteam.talktoai
 
-import com.vnteam.talktoai.data.network.ai.anthropic.toAnthropicRequest
 import com.vnteam.talktoai.data.network.ai.anthropic.request.AnthropicImageBlock
 import com.vnteam.talktoai.data.network.ai.anthropic.request.AnthropicImageSource
 import com.vnteam.talktoai.data.network.ai.anthropic.request.AnthropicMessage
 import com.vnteam.talktoai.data.network.ai.anthropic.request.AnthropicRequest
 import com.vnteam.talktoai.data.network.ai.anthropic.request.AnthropicTextBlock
+import com.vnteam.talktoai.data.network.ai.anthropic.toAnthropicRequest
 import com.vnteam.talktoai.data.network.ai.request.Message
 import com.vnteam.talktoai.domain.models.MessageContent
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -194,14 +193,23 @@ class AnthropicRequestTest {
     @Test
     fun maxOutputTokensFromModelGoesIntoMaxTokens() {
         val messages = listOf(Message(role = "user", content = listOf(MessageContent.Text("Hi"))))
-        assertEquals(12345, messages.toAnthropicRequest(model = "m", maxOutputTokens = 12345).maxTokens)
-        assertEquals(2000, messages.toAnthropicRequest(model = "m", maxOutputTokens = 2000).maxTokens)
+        assertEquals(
+            12345,
+            messages.toAnthropicRequest(model = "m", maxOutputTokens = 12345).maxTokens
+        )
+        assertEquals(
+            2000,
+            messages.toAnthropicRequest(model = "m", maxOutputTokens = 2000).maxTokens
+        )
     }
 
     @Test
     fun invalidMaxOutputTokensFallsBackTo16000ForAnthropic() {
         val messages = listOf(Message(role = "user", content = listOf(MessageContent.Text("Hi"))))
         assertEquals(16000, messages.toAnthropicRequest(model = "m", maxOutputTokens = 0).maxTokens)
-        assertEquals(16000, messages.toAnthropicRequest(model = "m", maxOutputTokens = -1).maxTokens)
+        assertEquals(
+            16000,
+            messages.toAnthropicRequest(model = "m", maxOutputTokens = -1).maxTokens
+        )
     }
 }

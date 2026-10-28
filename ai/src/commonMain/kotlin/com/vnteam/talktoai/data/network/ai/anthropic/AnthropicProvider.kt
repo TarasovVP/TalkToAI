@@ -69,7 +69,14 @@ internal suspend fun FlowCollector<Result<AiTextResponse>>.processSseChannel(
                     is AnthropicSseEvent.ContentBlockDelta -> {
                         contentBuffer.append(event.text)
                         if (throttler.shouldEmit()) {
-                            emit(Result.Success(AiTextResponse(model = detectedModel, content = contentBuffer.toString())))
+                            emit(
+                                Result.Success(
+                                    AiTextResponse(
+                                        model = detectedModel,
+                                        content = contentBuffer.toString()
+                                    )
+                                )
+                            )
                             throttler.markEmitted()
                         }
                     }
@@ -81,7 +88,15 @@ internal suspend fun FlowCollector<Result<AiTextResponse>>.processSseChannel(
         }
         if (receivedMessageStop) break
     }
-    emit(Result.Success(AiTextResponse(model = detectedModel, content = contentBuffer.toString(), usage = finalUsage ?: startUsage)))
+    emit(
+        Result.Success(
+            AiTextResponse(
+                model = detectedModel,
+                content = contentBuffer.toString(),
+                usage = finalUsage ?: startUsage
+            )
+        )
+    )
     if (!receivedMessageStop) {
         emit(Result.Failure("Connection closed before response was complete"))
     }

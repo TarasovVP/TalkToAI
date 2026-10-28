@@ -2,19 +2,19 @@ package com.vnteam.talktoai
 
 import com.vnteam.talktoai.data.network.Result
 import com.vnteam.talktoai.data.network.ai.AiTextResponse
+import com.vnteam.talktoai.data.network.ai.TokenUsage
 import com.vnteam.talktoai.data.network.ai.openai.processOpenAiSseChannel
 import com.vnteam.talktoai.data.network.ai.openai.response.OpenAiSseEvent
 import com.vnteam.talktoai.data.network.ai.openai.response.parseOpenAiSseEvent
-import com.vnteam.talktoai.data.network.ai.TokenUsage
 import io.ktor.utils.io.ByteReadChannel
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.test.runTest
 
 class OpenAiSseTest {
 

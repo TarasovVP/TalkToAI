@@ -25,7 +25,8 @@ fun List<Message>.toOpenAiRequest(
         model = model,
         messages = apiMessages,
         temperature = temperature,
-        maxCompletionTokens = maxOutputTokens.takeIf { it > 0 } ?: AiModel.DEFAULT_MAX_OUTPUT_TOKENS,
+        maxCompletionTokens = maxOutputTokens.takeIf { it > 0 }
+            ?: AiModel.DEFAULT_MAX_OUTPUT_TOKENS,
     )
 }
 

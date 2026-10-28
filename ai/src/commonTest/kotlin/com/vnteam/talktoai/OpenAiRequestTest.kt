@@ -1,13 +1,12 @@
 package com.vnteam.talktoai
 
-import com.vnteam.talktoai.data.network.ai.openai.toOpenAiRequest
 import com.vnteam.talktoai.data.network.ai.openai.request.OpenAiImageBlock
 import com.vnteam.talktoai.data.network.ai.openai.request.OpenAiTextBlock
+import com.vnteam.talktoai.data.network.ai.openai.toOpenAiRequest
 import com.vnteam.talktoai.data.network.ai.request.Message
 import com.vnteam.talktoai.domain.enums.AiProviderType
 import com.vnteam.talktoai.domain.models.AiModels
 import com.vnteam.talktoai.domain.models.MessageContent
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -95,21 +94,34 @@ class OpenAiRequestTest {
 
     @Test
     fun unknownModelDoesNotSupportVision() {
-        val result = AiModels.forProvider(AiProviderType.OPENAI).find { it.id == "gpt-3" }?.supportsVision
+        val result =
+            AiModels.forProvider(AiProviderType.OPENAI).find { it.id == "gpt-3" }?.supportsVision
         assertTrue(result != true)
     }
 
     @Test
     fun maxOutputTokensFromModelGoesIntoMaxCompletionTokens() {
         val messages = listOf(Message(role = "user", content = listOf(MessageContent.Text("Hi"))))
-        assertEquals(12345, messages.toOpenAiRequest(model = "m", maxOutputTokens = 12345).maxCompletionTokens)
-        assertEquals(2000, messages.toOpenAiRequest(model = "m", maxOutputTokens = 2000).maxCompletionTokens)
+        assertEquals(
+            12345,
+            messages.toOpenAiRequest(model = "m", maxOutputTokens = 12345).maxCompletionTokens
+        )
+        assertEquals(
+            2000,
+            messages.toOpenAiRequest(model = "m", maxOutputTokens = 2000).maxCompletionTokens
+        )
     }
 
     @Test
     fun invalidMaxOutputTokensFallsBackTo16000ForOpenAi() {
         val messages = listOf(Message(role = "user", content = listOf(MessageContent.Text("Hi"))))
-        assertEquals(16000, messages.toOpenAiRequest(model = "m", maxOutputTokens = 0).maxCompletionTokens)
-        assertEquals(16000, messages.toOpenAiRequest(model = "m", maxOutputTokens = -5).maxCompletionTokens)
+        assertEquals(
+            16000,
+            messages.toOpenAiRequest(model = "m", maxOutputTokens = 0).maxCompletionTokens
+        )
+        assertEquals(
+            16000,
+            messages.toOpenAiRequest(model = "m", maxOutputTokens = -5).maxCompletionTokens
+        )
     }
 }

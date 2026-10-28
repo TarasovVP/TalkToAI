@@ -16,7 +16,8 @@ class OpenAiService(
     ): T {
         return openAiHttpClient.httpClient.preparePost(CHAT_COMPLETION) {
             if (!apiKey.isNullOrEmpty()) {
-                headers[NetworkConstants.OPENAI_AUTHORIZATION_HEADER] = "${NetworkConstants.BEARER_PREFIX}$apiKey"
+                headers[NetworkConstants.OPENAI_AUTHORIZATION_HEADER] =
+                    "${NetworkConstants.BEARER_PREFIX}$apiKey"
             }
             setBody(apiRequest)
         }.execute(block)

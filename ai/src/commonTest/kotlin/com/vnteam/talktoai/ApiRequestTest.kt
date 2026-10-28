@@ -3,7 +3,6 @@ package com.vnteam.talktoai
 import com.vnteam.talktoai.data.network.ai.openai.request.ApiRequest
 import com.vnteam.talktoai.data.network.ai.openai.request.OpenAiMessage
 import com.vnteam.talktoai.data.network.ai.openai.request.OpenAiTextBlock
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertFalse

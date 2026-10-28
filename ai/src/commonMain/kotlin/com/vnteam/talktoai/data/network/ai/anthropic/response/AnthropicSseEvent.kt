@@ -27,9 +27,11 @@ fun parseAnthropicSseEvent(eventType: String, data: String): AnthropicSseEvent {
                     ?.toTokenUsage(requireOutput = false)
                 AnthropicSseEvent.MessageStart(model, usage)
             }
+
             "message_delta" -> AnthropicSseEvent.MessageDelta(
                 root["usage"]?.jsonObject?.toTokenUsage(requireOutput = true)
             )
+
             "content_block_delta" -> {
                 val delta = root["delta"]?.jsonObject ?: return AnthropicSseEvent.Unknown
                 if (delta["type"]?.jsonPrimitive?.content == "text_delta") {
@@ -38,6 +40,7 @@ fun parseAnthropicSseEvent(eventType: String, data: String): AnthropicSseEvent {
                     AnthropicSseEvent.Unknown
                 }
             }
+
             "message_stop" -> AnthropicSseEvent.MessageStop
             "ping" -> AnthropicSseEvent.Ping
             else -> AnthropicSseEvent.Unknown
@@ -49,7 +52,8 @@ fun parseAnthropicSseEvent(eventType: String, data: String): AnthropicSseEvent {
 
 private fun JsonObject.toTokenUsage(requireOutput: Boolean): TokenUsage? {
     val input = this["input_tokens"]?.jsonPrimitive?.intOrNull ?: return null
-    val output = if (requireOutput) this["output_tokens"]?.jsonPrimitive?.intOrNull ?: return null else null
+    val output =
+        if (requireOutput) this["output_tokens"]?.jsonPrimitive?.intOrNull ?: return null else null
     return TokenUsage(
         inputTokens = input,
         outputTokens = output,

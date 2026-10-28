@@ -8,15 +8,58 @@ import kotlinx.coroutines.flow.asStateFlow
 
 object AiModels {
     val OPENAI = listOf(
-        AiModel("gpt-5.6-luna",  "GPT-5.6 Luna",  ModelTier.FAST,     supportsVision = true, contextWindow = 1_050_000, maxOutputTokens = 16000),
-        AiModel("gpt-5.6-terra", "GPT-5.6 Terra", ModelTier.BALANCED, supportsVision = true, contextWindow = 1_050_000, maxOutputTokens = 16000),
-        AiModel("gpt-5.6-sol",   "GPT-5.6 Sol",   ModelTier.POWERFUL, supportsVision = true, contextWindow = 1_050_000, maxOutputTokens = 16000),
+        AiModel(
+            "gpt-5.6-luna",
+            "GPT-5.6 Luna",
+            ModelTier.FAST,
+            supportsVision = true,
+            contextWindow = 1_050_000,
+            maxOutputTokens = 16000
+        ),
+        AiModel(
+            "gpt-5.6-terra",
+            "GPT-5.6 Terra",
+            ModelTier.BALANCED,
+            supportsVision = true,
+            contextWindow = 1_050_000,
+            maxOutputTokens = 16000
+        ),
+        AiModel(
+            "gpt-5.6-sol",
+            "GPT-5.6 Sol",
+            ModelTier.POWERFUL,
+            supportsVision = true,
+            contextWindow = 1_050_000,
+            maxOutputTokens = 16000
+        ),
     )
 
     val ANTHROPIC = listOf(
-        AiModel("claude-haiku-4-5-20251001", "Claude Haiku 4.5", ModelTier.FAST, supportsTemperature = true, supportsVision = true, contextWindow = 200_000, maxOutputTokens = 16000),
-        AiModel("claude-sonnet-5",           "Claude Sonnet 5",  ModelTier.BALANCED, supportsVision = true, contextWindow = 1_000_000, maxOutputTokens = 16000),
-        AiModel("claude-opus-4-8",           "Claude Opus 4.8",  ModelTier.POWERFUL, supportsVision = true, contextWindow = 1_000_000, maxOutputTokens = 16000),
+        AiModel(
+            "claude-haiku-4-5-20251001",
+            "Claude Haiku 4.5",
+            ModelTier.FAST,
+            supportsTemperature = true,
+            supportsVision = true,
+            contextWindow = 200_000,
+            maxOutputTokens = 16000
+        ),
+        AiModel(
+            "claude-sonnet-5",
+            "Claude Sonnet 5",
+            ModelTier.BALANCED,
+            supportsVision = true,
+            contextWindow = 1_000_000,
+            maxOutputTokens = 16000
+        ),
+        AiModel(
+            "claude-opus-4-8",
+            "Claude Opus 4.8",
+            ModelTier.POWERFUL,
+            supportsVision = true,
+            contextWindow = 1_000_000,
+            maxOutputTokens = 16000
+        ),
     )
 
     private val _current = MutableStateFlow(
@@ -29,7 +72,8 @@ object AiModels {
     }
 
     fun reset() {
-        _current.value = mapOf(AiProviderType.OPENAI to OPENAI, AiProviderType.ANTHROPIC to ANTHROPIC)
+        _current.value =
+            mapOf(AiProviderType.OPENAI to OPENAI, AiProviderType.ANTHROPIC to ANTHROPIC)
     }
 
     fun forProvider(providerType: AiProviderType): List<AiModel> =

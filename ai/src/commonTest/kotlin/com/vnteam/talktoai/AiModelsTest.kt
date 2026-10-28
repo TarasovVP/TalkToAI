@@ -103,7 +103,17 @@ class AiModelsTest {
     @Test
     fun providerMissingFromActiveListFallsBackToHardcode() {
         try {
-            AiModels.replace(mapOf(AiProviderType.OPENAI to listOf(AiModel("x", "X", ModelTier.BALANCED))))
+            AiModels.replace(
+                mapOf(
+                    AiProviderType.OPENAI to listOf(
+                        AiModel(
+                            "x",
+                            "X",
+                            ModelTier.BALANCED
+                        )
+                    )
+                )
+            )
             assertEquals(AiModels.ANTHROPIC, AiModels.forProvider(AiProviderType.ANTHROPIC))
         } finally {
             AiModels.reset()
@@ -128,7 +138,10 @@ class AiModelsTest {
         try {
             val balanced = AiModel("only-balanced", "Only Balanced", ModelTier.BALANCED)
             AiModels.replace(mapOf(AiProviderType.ANTHROPIC to listOf(balanced)))
-            assertEquals("only-balanced", AiModels.resolve(AiProviderType.ANTHROPIC, ModelTier.POWERFUL)?.id)
+            assertEquals(
+                "only-balanced",
+                AiModels.resolve(AiProviderType.ANTHROPIC, ModelTier.POWERFUL)?.id
+            )
         } finally {
             AiModels.reset()
         }
@@ -139,7 +152,10 @@ class AiModelsTest {
         try {
             val fast = AiModel("only-fast", "Only Fast", ModelTier.FAST)
             AiModels.replace(mapOf(AiProviderType.OPENAI to listOf(fast)))
-            assertEquals("only-fast", AiModels.resolve(AiProviderType.OPENAI, ModelTier.POWERFUL)?.id)
+            assertEquals(
+                "only-fast",
+                AiModels.resolve(AiProviderType.OPENAI, ModelTier.POWERFUL)?.id
+            )
         } finally {
             AiModels.reset()
         }

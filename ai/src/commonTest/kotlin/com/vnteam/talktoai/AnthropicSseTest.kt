@@ -2,24 +2,27 @@ package com.vnteam.talktoai
 
 import com.vnteam.talktoai.data.network.Result
 import com.vnteam.talktoai.data.network.ai.AiTextResponse
-import com.vnteam.talktoai.data.network.ai.anthropic.processSseChannel
 import com.vnteam.talktoai.data.network.ai.TokenUsage
-import kotlin.test.assertNull
+import com.vnteam.talktoai.data.network.ai.anthropic.processSseChannel
 import io.ktor.utils.io.ByteReadChannel
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class AnthropicSseTest {
 
     // language=JSON
-    private val messageStartData = """{"type":"message_start","message":{"id":"msg_1","type":"message","role":"assistant","model":"claude-sonnet-5","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":10,"output_tokens":0}}}"""
-    private val deltaData1 = """{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Hello"}}"""
-    private val deltaData2 = """{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", world"}}"""
+    private val messageStartData =
+        """{"type":"message_start","message":{"id":"msg_1","type":"message","role":"assistant","model":"claude-sonnet-5","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":10,"output_tokens":0}}}"""
+    private val deltaData1 =
+        """{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Hello"}}"""
+    private val deltaData2 =
+        """{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":", world"}}"""
     private val messageStopData = """{"type":"message_delta","delta":{"stop_reason":"end_turn"}}"""
 
     private fun sseStream(vararg events: Pair<String, String>): ByteReadChannel {
@@ -79,8 +82,16 @@ class AnthropicSseTest {
         val last = results.last()
         assertIs<Result.Success<AiTextResponse>>(last)
         val response = last.data!!
-        assertEquals("claude-sonnet-5", response.model, "Model should come from message_start, not leak")
-        assertEquals("Hello, world", response.content, "Content should be accumulated from both deltas")
+        assertEquals(
+            "claude-sonnet-5",
+            response.model,
+            "Model should come from message_start, not leak"
+        )
+        assertEquals(
+            "Hello, world",
+            response.content,
+            "Content should be accumulated from both deltas"
+        )
     }
 
     @Test
@@ -115,7 +126,10 @@ class AnthropicSseTest {
         )
         val results = collect(channel, "fallback-model")
         val successes = results.filterIsInstance<Result.Success<AiTextResponse>>()
-        assertTrue(successes.size >= 2, "Expected more than one Success emit, got ${successes.size}")
+        assertTrue(
+            successes.size >= 2,
+            "Expected more than one Success emit, got ${successes.size}"
+        )
     }
 
     @Test
@@ -131,13 +145,18 @@ class AnthropicSseTest {
         val channel = sseStream(*events)
         val results = collect(channel, "fallback-model")
         val successes = results.filterIsInstance<Result.Success<AiTextResponse>>()
-        assertTrue(successes.size < deltaCount, "Expected throttling to reduce emit count below $deltaCount, got ${successes.size}")
+        assertTrue(
+            successes.size < deltaCount,
+            "Expected throttling to reduce emit count below $deltaCount, got ${successes.size}"
+        )
         val expectedFullText = (0 until deltaCount).joinToString("") { "$it " }
         assertEquals(expectedFullText, successes.last().data!!.content)
     }
 
-    private val startWithUsage = """{"type":"message_start","message":{"id":"m","model":"claude-haiku-4-5-20251001","usage":{"input_tokens":13,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0},"output_tokens":1,"service_tier":"standard"}}}"""
-    private val deltaWithUsage = """{"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"input_tokens":13,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":8}}"""
+    private val startWithUsage =
+        """{"type":"message_start","message":{"id":"m","model":"claude-haiku-4-5-20251001","usage":{"input_tokens":13,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":0},"output_tokens":1,"service_tier":"standard"}}}"""
+    private val deltaWithUsage =
+        """{"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"input_tokens":13,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":8}}"""
 
     @Test
     fun messageDeltaUsageIsUsedAndStartOutputPlaceholderIgnored() = runTest {

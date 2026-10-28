@@ -4,8 +4,8 @@ import com.vnteam.talktoai.data.network.ai.TokenUsage
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -30,14 +30,19 @@ fun parseOpenAiSseEvent(data: String): OpenAiSseEvent {
         val choices = root["choices"]?.jsonArray
         val usageObj = root["usage"]?.takeIf { it !is JsonNull }?.jsonObject
         if (usageObj != null && (choices == null || choices.isEmpty())) {
-            return usageObj.toTokenUsage()?.let { OpenAiSseEvent.Usage(it) } ?: OpenAiSseEvent.Unknown
+            return usageObj.toTokenUsage()?.let { OpenAiSseEvent.Usage(it) }
+                ?: OpenAiSseEvent.Unknown
         }
         val model = root["model"]?.jsonPrimitive?.contentOrNull
         val choice = choices?.firstOrNull()?.jsonObject
         val delta = choice?.get("delta")?.jsonObject
         val contentDelta = delta?.get("content")?.jsonPrimitive?.contentOrNull
         val finishReason = choice?.get("finish_reason")?.jsonPrimitive?.contentOrNull
-        OpenAiSseEvent.Chunk(model = model, contentDelta = contentDelta, finishReason = finishReason)
+        OpenAiSseEvent.Chunk(
+            model = model,
+            contentDelta = contentDelta,
+            finishReason = finishReason
+        )
     } catch (e: Exception) {
         OpenAiSseEvent.Unknown
     }

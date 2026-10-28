@@ -2,9 +2,9 @@ package com.vnteam.talktoai
 
 import com.vnteam.talktoai.domain.enums.AiProviderType
 import com.vnteam.talktoai.domain.models.resolveEffectiveProvider
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -64,12 +64,14 @@ class ProviderSelectionTest {
         val globalProviderFlow = MutableStateFlow(AiProviderType.OPENAI)
         val chatAiProvider: String? = null
 
-        val effectiveBeforeChange = resolveEffectiveProvider(chatAiProvider, globalProviderFlow.value)
+        val effectiveBeforeChange =
+            resolveEffectiveProvider(chatAiProvider, globalProviderFlow.value)
         assertEquals(AiProviderType.OPENAI, effectiveBeforeChange)
 
         globalProviderFlow.value = AiProviderType.ANTHROPIC
 
-        val effectiveAfterChange = resolveEffectiveProvider(chatAiProvider, globalProviderFlow.value)
+        val effectiveAfterChange =
+            resolveEffectiveProvider(chatAiProvider, globalProviderFlow.value)
         assertEquals(AiProviderType.ANTHROPIC, effectiveAfterChange)
     }
 
@@ -78,12 +80,14 @@ class ProviderSelectionTest {
         val globalProviderFlow = MutableStateFlow(AiProviderType.OPENAI)
         val chatAiProvider = "ANTHROPIC"
 
-        val effectiveBeforeChange = resolveEffectiveProvider(chatAiProvider, globalProviderFlow.value)
+        val effectiveBeforeChange =
+            resolveEffectiveProvider(chatAiProvider, globalProviderFlow.value)
         assertEquals(AiProviderType.ANTHROPIC, effectiveBeforeChange)
 
         globalProviderFlow.value = AiProviderType.ANTHROPIC
 
-        val effectiveAfterChange = resolveEffectiveProvider(chatAiProvider, globalProviderFlow.value)
+        val effectiveAfterChange =
+            resolveEffectiveProvider(chatAiProvider, globalProviderFlow.value)
         assertEquals(AiProviderType.ANTHROPIC, effectiveAfterChange)
     }
 }

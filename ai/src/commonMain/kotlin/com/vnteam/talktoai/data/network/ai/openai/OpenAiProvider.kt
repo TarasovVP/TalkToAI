@@ -67,7 +67,14 @@ internal suspend fun FlowCollector<Result<AiTextResponse>>.processOpenAiSseChann
                 event.contentDelta?.let { delta ->
                     if (delta.isNotEmpty()) contentBuffer.append(delta)
                     if (throttler.shouldEmit()) {
-                        emit(Result.Success(AiTextResponse(model = detectedModel, content = contentBuffer.toString())))
+                        emit(
+                            Result.Success(
+                                AiTextResponse(
+                                    model = detectedModel,
+                                    content = contentBuffer.toString()
+                                )
+                            )
+                        )
                         throttler.markEmitted()
                     }
                 }
@@ -78,7 +85,15 @@ internal suspend fun FlowCollector<Result<AiTextResponse>>.processOpenAiSseChann
         }
         if (finished) break
     }
-    emit(Result.Success(AiTextResponse(model = detectedModel, content = contentBuffer.toString(), usage = usage)))
+    emit(
+        Result.Success(
+            AiTextResponse(
+                model = detectedModel,
+                content = contentBuffer.toString(),
+                usage = usage
+            )
+        )
+    )
     if (!finished && !sawFinishReason) {
         emit(Result.Failure("Connection closed before response was complete"))
     }
