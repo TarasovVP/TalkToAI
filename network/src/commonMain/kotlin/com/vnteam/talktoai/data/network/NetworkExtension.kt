@@ -15,28 +15,36 @@ fun parseErrorMessage(body: String): String = try {
     val root = errorJson.parseToJsonElement(body).jsonObject
     root[NetworkConstants.ERROR_KEY]?.jsonObject
         ?.get(NetworkConstants.MESSAGE_KEY)?.jsonPrimitive?.content ?: body
-} catch (e: Exception) { body }
+} catch (e: Exception) {
+    body
+}
 
 fun isTemperatureDeprecatedError(statusCode: Int, body: String): Boolean {
     if (statusCode != 400) return false
     return try {
-        val errorObj = errorJson.parseToJsonElement(body).jsonObject[NetworkConstants.ERROR_KEY]?.jsonObject
-            ?: return false
+        val errorObj =
+            errorJson.parseToJsonElement(body).jsonObject[NetworkConstants.ERROR_KEY]?.jsonObject
+                ?: return false
         val message = errorObj[NetworkConstants.MESSAGE_KEY]?.jsonPrimitive?.content.orEmpty()
         message.contains(NetworkConstants.TEMPERATURE_KEYWORD, ignoreCase = true)
-    } catch (e: Exception) { false }
+    } catch (e: Exception) {
+        false
+    }
 }
 
 fun isModelNotSupportedError(statusCode: Int, body: String): Boolean {
     if (statusCode != 400) return false
     return try {
-        val errorObj = errorJson.parseToJsonElement(body).jsonObject[NetworkConstants.ERROR_KEY]?.jsonObject
-            ?: return false
+        val errorObj =
+            errorJson.parseToJsonElement(body).jsonObject[NetworkConstants.ERROR_KEY]?.jsonObject
+                ?: return false
         val type = errorObj[NetworkConstants.TYPE_KEY]?.jsonPrimitive?.content.orEmpty()
         val message = errorObj[NetworkConstants.MESSAGE_KEY]?.jsonPrimitive?.content.orEmpty()
         (type == NetworkConstants.ERROR_TYPE_NOT_FOUND || type == NetworkConstants.ERROR_TYPE_INVALID_REQUEST) &&
                 message.contains(NetworkConstants.MODEL_KEYWORD, ignoreCase = true)
-    } catch (e: Exception) { false }
+    } catch (e: Exception) {
+        false
+    }
 }
 
 suspend inline fun <reified T> HttpResponse?.handleResponse(): Result<T> {
@@ -46,7 +54,8 @@ suspend inline fun <reified T> HttpResponse?.handleResponse(): Result<T> {
             val text = bodyAsText()
             val message = try {
                 val root = errorJson.parseToJsonElement(text).jsonObject
-                root[NetworkConstants.ERROR_KEY]?.jsonObject?.get(NetworkConstants.MESSAGE_KEY)?.jsonPrimitive?.content ?: text
+                root[NetworkConstants.ERROR_KEY]?.jsonObject?.get(NetworkConstants.MESSAGE_KEY)?.jsonPrimitive?.content
+                    ?: text
             } catch (e: Exception) {
                 text
             }

@@ -9,10 +9,14 @@ import kotlin.test.assertTrue
 
 class ModelNotSupportedTest {
 
-    private val notFoundBody = """{"error":{"type":"not_found_error","message":"The model `gpt-old` does not exist or you do not have access to it."}}"""
-    private val invalidRequestModelBody = """{"error":{"type":"invalid_request_error","message":"model `xyz` is not supported"}}"""
-    private val invalidRequestOtherBody = """{"error":{"type":"invalid_request_error","message":"max_tokens must be positive"}}"""
-    private val authBody = """{"error":{"type":"authentication_error","message":"Invalid API key"}}"""
+    private val notFoundBody =
+        """{"error":{"type":"not_found_error","message":"The model `gpt-old` does not exist or you do not have access to it."}}"""
+    private val invalidRequestModelBody =
+        """{"error":{"type":"invalid_request_error","message":"model `xyz` is not supported"}}"""
+    private val invalidRequestOtherBody =
+        """{"error":{"type":"invalid_request_error","message":"max_tokens must be positive"}}"""
+    private val authBody =
+        """{"error":{"type":"authentication_error","message":"Invalid API key"}}"""
 
     @Test
     fun notFoundErrorWithModelInMessageReturnsTrue() {
