@@ -18,7 +18,10 @@ actual class PreferencesFactory : Preferences {
 
     private val dataStore = PreferenceDataStoreFactory.createWithPath(
         produceFile = {
-            val appDir = File(System.getProperty(JVM_USER_HOME_PROPERTY), JVM_APP_DIR_NAME).also { it.mkdirs() }
+            val appDir = File(
+                System.getProperty(JVM_USER_HOME_PROPERTY),
+                JVM_APP_DIR_NAME
+            ).also { it.mkdirs() }
             File(appDir, PREFERENCES_PB).absolutePath.toPath()
         }
     )
