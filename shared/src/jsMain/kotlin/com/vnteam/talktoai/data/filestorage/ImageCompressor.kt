@@ -25,7 +25,8 @@ actual class ImageCompressor {
                 ctx.fillRect(0.0, 0.0, width.toDouble(), height.toDouble())
                 ctx.drawImage(img, 0.0, 0.0, width.toDouble(), height.toDouble())
                 val dataUrl = canvas.toDataURL("image/jpeg", THUMBNAIL_JPEG_QUALITY / 100.0)
-                cont.resume(dataUrl.substringAfter("base64,", missingDelimiterValue = "").ifEmpty { null })
+                cont.resume(
+                    dataUrl.substringAfter("base64,", missingDelimiterValue = "").ifEmpty { null })
                 Unit
             }
             img.onerror = { _, _, _, _, _ -> cont.resume(null); Unit }

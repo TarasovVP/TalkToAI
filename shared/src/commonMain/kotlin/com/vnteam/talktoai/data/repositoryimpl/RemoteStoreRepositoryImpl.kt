@@ -14,24 +14,24 @@ import com.vnteam.talktoai.data.ERROR_NOT_AUTHENTICATED
 import com.vnteam.talktoai.data.network.Result
 import com.vnteam.talktoai.data.network.firestore.FirestoreCollectionSelector
 import com.vnteam.talktoai.data.network.firestore.FirestoreConstants
-import com.vnteam.talktoai.data.network.firestore.FirestoreConstants.FIELD_AI_TIER
 import com.vnteam.talktoai.data.network.firestore.FirestoreConstants.FIELD_AI_PROVIDER
+import com.vnteam.talktoai.data.network.firestore.FirestoreConstants.FIELD_AI_TIER
 import com.vnteam.talktoai.data.network.firestore.FirestoreConstants.FIELD_API_KEY
 import com.vnteam.talktoai.data.network.firestore.FirestoreConstants.FIELD_AUTHOR
+import com.vnteam.talktoai.data.network.firestore.FirestoreConstants.FIELD_CACHE_READ_TOKENS
+import com.vnteam.talktoai.data.network.firestore.FirestoreConstants.FIELD_CACHE_WRITE_TOKENS
 import com.vnteam.talktoai.data.network.firestore.FirestoreConstants.FIELD_CHAT_ID
 import com.vnteam.talktoai.data.network.firestore.FirestoreConstants.FIELD_CONTEXT
 import com.vnteam.talktoai.data.network.firestore.FirestoreConstants.FIELD_ERROR_MESSAGE
 import com.vnteam.talktoai.data.network.firestore.FirestoreConstants.FIELD_GLOBAL_CONTEXT
 import com.vnteam.talktoai.data.network.firestore.FirestoreConstants.FIELD_ID
-import com.vnteam.talktoai.data.network.firestore.FirestoreConstants.FIELD_CACHE_READ_TOKENS
-import com.vnteam.talktoai.data.network.firestore.FirestoreConstants.FIELD_CACHE_WRITE_TOKENS
 import com.vnteam.talktoai.data.network.firestore.FirestoreConstants.FIELD_INPUT_TOKENS
 import com.vnteam.talktoai.data.network.firestore.FirestoreConstants.FIELD_IS_COMPLETE
-import com.vnteam.talktoai.data.network.firestore.FirestoreConstants.FIELD_OUTPUT_TOKENS
 import com.vnteam.talktoai.data.network.firestore.FirestoreConstants.FIELD_LIST_ORDER
 import com.vnteam.talktoai.data.network.firestore.FirestoreConstants.FIELD_MESSAGE
 import com.vnteam.talktoai.data.network.firestore.FirestoreConstants.FIELD_MIME_TYPE
 import com.vnteam.talktoai.data.network.firestore.FirestoreConstants.FIELD_NAME
+import com.vnteam.talktoai.data.network.firestore.FirestoreConstants.FIELD_OUTPUT_TOKENS
 import com.vnteam.talktoai.data.network.firestore.FirestoreConstants.FIELD_STATUS
 import com.vnteam.talktoai.data.network.firestore.FirestoreConstants.FIELD_STORAGE_KEY
 import com.vnteam.talktoai.data.network.firestore.FirestoreConstants.FIELD_TEMPERATURE
@@ -50,11 +50,11 @@ import com.vnteam.talktoai.data.network.firestore.FirestoreService
 import com.vnteam.talktoai.data.network.firestore.FirestoreStructuredQuery
 import com.vnteam.talktoai.data.network.firestore.FirestoreValue
 import com.vnteam.talktoai.data.network.firestore.firestoreBool
-import com.vnteam.talktoai.data.network.firestore.toRawAiModelsConfig
-import com.vnteam.talktoai.domain.aimodels.RawAiModelsConfig
 import com.vnteam.talktoai.data.network.firestore.firestoreDouble
 import com.vnteam.talktoai.data.network.firestore.firestoreInt
 import com.vnteam.talktoai.data.network.firestore.firestoreString
+import com.vnteam.talktoai.data.network.firestore.toRawAiModelsConfig
+import com.vnteam.talktoai.domain.aimodels.RawAiModelsConfig
 import com.vnteam.talktoai.domain.enums.MessageStatus
 import com.vnteam.talktoai.domain.models.Chat
 import com.vnteam.talktoai.domain.models.Message
@@ -83,7 +83,8 @@ class RemoteStoreRepositoryImpl(
 
     private fun userChatsPath(uid: String) = "$USERS/$uid/$CHATS"
     private fun userMessagesPath(uid: String) = "$USERS/$uid/$MESSAGES"
-    private fun userSettingsPath(uid: String) = "$USERS/$uid/$SETTINGS/${FirestoreConstants.PATH_GLOBAL}"
+    private fun userSettingsPath(uid: String) =
+        "$USERS/$uid/$SETTINGS/${FirestoreConstants.PATH_GLOBAL}"
 
     // ---- Chat extensions ----
 
@@ -165,7 +166,8 @@ class RemoteStoreRepositoryImpl(
             return@flow
         }
         val chats = (chatsResult as Result.Success).data.orEmpty().mapNotNull { it.toChat() }
-        val messages = (messagesResult as Result.Success).data.orEmpty().mapNotNull { it.toMessage() }
+        val messages =
+            (messagesResult as Result.Success).data.orEmpty().mapNotNull { it.toMessage() }
         emit(Result.Success(RemoteUser(chats = ArrayList(chats), messages = ArrayList(messages))))
     }
 

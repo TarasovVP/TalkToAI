@@ -18,6 +18,13 @@ class SendRequestUseCase(private val aiRepository: AIRepository) {
         temperature: Float? = null,
         maxOutputTokens: Int = AiModel.DEFAULT_MAX_OUTPUT_TOKENS,
     ): Flow<Result<AiTextResponse>> {
-        return aiRepository.sendRequest(model, messages, apiKey, providerType, temperature, maxOutputTokens)
+        return aiRepository.sendRequest(
+            model,
+            messages,
+            apiKey,
+            providerType,
+            temperature,
+            maxOutputTokens
+        )
     }
 }

@@ -28,13 +28,18 @@ actual class ImageCompressor {
                     bytes, 0, bytes.size,
                     BitmapFactory.Options().apply { inSampleSize = sample }
                 ) ?: return@runCatching null
-                val scale = THUMBNAIL_MAX_DIMENSION_PX.toFloat() / maxOf(decoded.width, decoded.height)
+                val scale =
+                    THUMBNAIL_MAX_DIMENSION_PX.toFloat() / maxOf(decoded.width, decoded.height)
                 val scaled = if (scale < 1f) {
                     Bitmap.createScaledBitmap(
-                        decoded, (decoded.width * scale).toInt(), (decoded.height * scale).toInt(), true
+                        decoded,
+                        (decoded.width * scale).toInt(),
+                        (decoded.height * scale).toInt(),
+                        true
                     )
                 } else decoded
-                val flattened = Bitmap.createBitmap(scaled.width, scaled.height, Bitmap.Config.ARGB_8888)
+                val flattened =
+                    Bitmap.createBitmap(scaled.width, scaled.height, Bitmap.Config.ARGB_8888)
                 Canvas(flattened).apply {
                     drawColor(Color.WHITE)
                     drawBitmap(scaled, 0f, 0f, null)

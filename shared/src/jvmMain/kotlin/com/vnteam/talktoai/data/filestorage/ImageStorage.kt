@@ -11,14 +11,15 @@ import kotlin.io.encoding.ExperimentalEncodingApi
 @Suppress("EXPECT_ACTUAL_CLASSIFIERS_ARE_IN_BETA_WARNING")
 actual class ImageStorage(private val dir: File) {
 
-    actual suspend fun save(base64Data: String, mimeType: String): String? = withContext(Dispatchers.IO) {
-        runCatching {
-            dir.mkdirs()
-            val key = "${generateUUID()}.${extensionFor(mimeType)}"
-            File(dir, key).writeBytes(Base64.decode(base64Data))
-            key
-        }.getOrNull()
-    }
+    actual suspend fun save(base64Data: String, mimeType: String): String? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                dir.mkdirs()
+                val key = "${generateUUID()}.${extensionFor(mimeType)}"
+                File(dir, key).writeBytes(Base64.decode(base64Data))
+                key
+            }.getOrNull()
+        }
 
     actual suspend fun load(storageKey: String): String? = withContext(Dispatchers.IO) {
         runCatching {

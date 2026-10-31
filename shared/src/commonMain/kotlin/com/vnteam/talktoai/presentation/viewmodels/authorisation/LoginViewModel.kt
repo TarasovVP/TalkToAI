@@ -45,6 +45,7 @@ class LoginViewModel(
                             onError(Exception(syncResult.errorMessage))
                             return@launchWithErrorHandling
                         }
+
                         is com.vnteam.talktoai.data.network.Result.Loading -> Unit
                     }
                     updateUIState(LoginUIState(emailSignInSuccess = true))

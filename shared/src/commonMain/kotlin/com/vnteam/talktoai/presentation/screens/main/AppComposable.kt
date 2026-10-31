@@ -12,7 +12,6 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,7 +19,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.vnteam.talktoai.CommonExtensions.isTrue
 import com.vnteam.talktoai.domain.models.resolveEffectiveProvider
 import com.vnteam.talktoai.presentation.AppNavigation
 import com.vnteam.talktoai.presentation.BackHandlerWrapper

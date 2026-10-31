@@ -20,7 +20,8 @@ import platform.UIKit.UIRectFill
 actual class ImageCompressor {
 
     actual suspend fun makeThumbnail(base64Data: String, mimeType: String): String? = runCatching {
-        val data = NSData.create(base64EncodedString = base64Data, options = 0uL) ?: return@runCatching null
+        val data = NSData.create(base64EncodedString = base64Data, options = 0uL)
+            ?: return@runCatching null
         val image = UIImage(data = data)
         val (width, height) = image.size.useContents { width to height }
         val scale = THUMBNAIL_MAX_DIMENSION_PX / maxOf(width, height)

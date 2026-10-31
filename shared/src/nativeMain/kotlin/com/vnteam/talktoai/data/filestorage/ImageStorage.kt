@@ -8,7 +8,6 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSUserDomainMask
 import platform.Foundation.base64EncodedStringWithOptions
 import platform.Foundation.create
-import platform.Foundation.data
 import platform.Foundation.writeToFile
 
 @OptIn(ExperimentalForeignApi::class, kotlinx.cinterop.BetaInteropApi::class)
@@ -44,7 +43,12 @@ actual class ImageStorage {
     }.getOrNull()
 
     actual suspend fun delete(storageKey: String) {
-        runCatching { NSFileManager.defaultManager.removeItemAtPath("${imagesDirPath()}/$storageKey", null) }
+        runCatching {
+            NSFileManager.defaultManager.removeItemAtPath(
+                "${imagesDirPath()}/$storageKey",
+                null
+            )
+        }
     }
 
     actual suspend fun deleteAll(storageKeys: List<String>) {

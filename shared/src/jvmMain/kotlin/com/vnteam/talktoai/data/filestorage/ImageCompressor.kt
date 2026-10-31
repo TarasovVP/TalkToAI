@@ -22,7 +22,8 @@ actual class ImageCompressor {
             runCatching {
                 val bytes = Base64.decode(base64Data)
                 val original = ImageIO.read(ByteArrayInputStream(bytes)) ?: return@runCatching null
-                val scale = THUMBNAIL_MAX_DIMENSION_PX.toDouble() / maxOf(original.width, original.height)
+                val scale =
+                    THUMBNAIL_MAX_DIMENSION_PX.toDouble() / maxOf(original.width, original.height)
                 val width = if (scale < 1.0) (original.width * scale).toInt() else original.width
                 val height = if (scale < 1.0) (original.height * scale).toInt() else original.height
                 val scaledInstance = original.getScaledInstance(width, height, Image.SCALE_SMOOTH)

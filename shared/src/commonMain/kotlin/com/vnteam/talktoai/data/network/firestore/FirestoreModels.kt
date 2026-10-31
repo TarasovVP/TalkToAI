@@ -10,13 +10,12 @@ import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonEncoder
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
 
 @Serializable(with = FirestoreValueSerializer::class)
 data class FirestoreValue(
@@ -35,10 +34,34 @@ object FirestoreValueSerializer : KSerializer<FirestoreValue> {
         val jsonEncoder = encoder as? JsonEncoder
             ?: error("FirestoreValue can only be serialized as Json")
         val jsonObject = when {
-            value.stringValue != null -> buildJsonObject { put("stringValue", JsonPrimitive(value.stringValue)) }
-            value.integerValue != null -> buildJsonObject { put("integerValue", JsonPrimitive(value.integerValue)) }
-            value.doubleValue != null -> buildJsonObject { put("doubleValue", JsonPrimitive(value.doubleValue)) }
-            value.booleanValue != null -> buildJsonObject { put("booleanValue", JsonPrimitive(value.booleanValue)) }
+            value.stringValue != null -> buildJsonObject {
+                put(
+                    "stringValue",
+                    JsonPrimitive(value.stringValue)
+                )
+            }
+
+            value.integerValue != null -> buildJsonObject {
+                put(
+                    "integerValue",
+                    JsonPrimitive(value.integerValue)
+                )
+            }
+
+            value.doubleValue != null -> buildJsonObject {
+                put(
+                    "doubleValue",
+                    JsonPrimitive(value.doubleValue)
+                )
+            }
+
+            value.booleanValue != null -> buildJsonObject {
+                put(
+                    "booleanValue",
+                    JsonPrimitive(value.booleanValue)
+                )
+            }
+
             else -> buildJsonObject { put("nullValue", JsonNull) }
         }
         jsonEncoder.encodeJsonElement(jsonObject)
@@ -56,7 +79,12 @@ object FirestoreValueSerializer : KSerializer<FirestoreValue> {
             isNull = obj.containsKey("nullValue"),
             mapValue = obj["mapValue"]?.jsonObject?.let { map ->
                 map["fields"]?.jsonObject
-                    ?.mapValues { (_, value) -> jsonDecoder.json.decodeFromJsonElement(FirestoreValueSerializer, value) }
+                    ?.mapValues { (_, value) ->
+                        jsonDecoder.json.decodeFromJsonElement(
+                            FirestoreValueSerializer,
+                            value
+                        )
+                    }
                     ?: emptyMap()
             },
         )

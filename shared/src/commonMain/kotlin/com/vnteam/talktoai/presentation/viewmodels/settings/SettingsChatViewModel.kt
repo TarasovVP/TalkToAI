@@ -8,8 +8,8 @@ import com.vnteam.talktoai.domain.enums.ModelTier
 import com.vnteam.talktoai.domain.models.parseTier
 import com.vnteam.talktoai.domain.repositories.RemoteStoreRepository
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.remote.SyncRemoteSettingsUseCase
-import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.settings.AiTierUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.settings.AiProviderUseCase
+import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.settings.AiTierUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.settings.GlobalContextUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.settings.OnboardingUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.settings.UserEmailUseCase
@@ -67,7 +67,8 @@ class SettingsChatViewModel(
             aiProviderUseCase.get().collect { result ->
                 if (result is Result.Success) {
                     val saved = result.data?.takeIf { it.isNotEmpty() } ?: return@collect
-                    val provider = runCatching { AiProviderType.valueOf(saved) }.getOrNull() ?: AiProviderType.OPENAI
+                    val provider = runCatching { AiProviderType.valueOf(saved) }.getOrNull()
+                        ?: AiProviderType.OPENAI
                     _aiProvider.value = provider
                     initialAiProvider = provider
                     updateHasChanges()

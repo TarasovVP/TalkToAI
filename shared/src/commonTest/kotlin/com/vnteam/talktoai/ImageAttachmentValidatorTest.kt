@@ -37,7 +37,11 @@ class ImageAttachmentValidatorTest {
     @Test
     fun allAllowedTypesAreAccepted() {
         for (mimeType in ALLOWED_IMAGE_MIME_TYPES) {
-            assertEquals(ImageValidationResult.Ok, image(mimeType).validate(), "Expected Ok for $mimeType")
+            assertEquals(
+                ImageValidationResult.Ok,
+                image(mimeType).validate(),
+                "Expected Ok for $mimeType"
+            )
         }
     }
 

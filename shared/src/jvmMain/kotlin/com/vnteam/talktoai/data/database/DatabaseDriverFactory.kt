@@ -12,7 +12,8 @@ import java.io.File
 @Suppress("EXPECT_ACTUAL_CLASSIFIERS_ARE_IN_BETA_WARNING")
 actual class DatabaseDriverFactory {
     actual suspend fun createDriver(): SqlDriver {
-        val dbDir = File(System.getProperty(JVM_USER_HOME_PROPERTY), JVM_APP_DIR_NAME).also { it.mkdirs() }
+        val dbDir =
+            File(System.getProperty(JVM_USER_HOME_PROPERTY), JVM_APP_DIR_NAME).also { it.mkdirs() }
         val dbFile = File(dbDir, DEMO_OBJECTS_DB)
         val isNewDb = !dbFile.exists()
         val driver = JdbcSqliteDriver("jdbc:sqlite:${dbFile.absolutePath}")
@@ -39,7 +40,10 @@ actual class DatabaseDriverFactory {
             "ALTER TABLE MessageDB ADD COLUMN cacheWriteTokens INTEGER",
             "ALTER TABLE MessageDB ADD COLUMN thumbnailBase64 TEXT",
         ).forEach { sql ->
-            try { driver.execute(null, sql, 0) } catch (_: Exception) { }
+            try {
+                driver.execute(null, sql, 0)
+            } catch (_: Exception) {
+            }
         }
     }
 }

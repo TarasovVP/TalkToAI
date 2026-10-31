@@ -48,7 +48,9 @@ class SyncAiModelsConfigUseCase(
     }
 
     private suspend fun loadValidCache(): AiModelsConfigResult.Valid? {
-        val cached = preferencesRepository.getAiModelsCache().firstOrNull()?.takeIf { it.isNotEmpty() } ?: return null
+        val cached =
+            preferencesRepository.getAiModelsCache().firstOrNull()?.takeIf { it.isNotEmpty() }
+                ?: return null
         val raw = AiModelsCacheCodec.decode(cached)
         if (raw == null) {
             log("cache is unreadable, ignoring")

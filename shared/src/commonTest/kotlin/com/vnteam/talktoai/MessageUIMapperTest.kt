@@ -43,7 +43,11 @@ class MessageUIMapperTest {
 
     @Test
     fun thumbnailBase64RoundTripsThroughMapToAndFromImplModel() {
-        val message = Message(id = 6L, content = listOf(MessageContent.Text("hi")), thumbnailBase64 = "aGVsbG8=")
+        val message = Message(
+            id = 6L,
+            content = listOf(MessageContent.Text("hi")),
+            thumbnailBase64 = "aGVsbG8="
+        )
         val ui = mapper.mapToImplModel(message)
         assertEquals("aGVsbG8=", ui.thumbnailBase64)
         ui.message = "hi"

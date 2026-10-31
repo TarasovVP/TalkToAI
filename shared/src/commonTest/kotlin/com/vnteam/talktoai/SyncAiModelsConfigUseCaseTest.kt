@@ -21,11 +21,17 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-private class FakePreferences(var cache: String? = null, var fetchedAt: String? = null) : PreferencesRepository {
+private class FakePreferences(var cache: String? = null, var fetchedAt: String? = null) :
+    PreferencesRepository {
     override fun getAiModelsCache(): Flow<String?> = flowOf(cache)
-    override suspend fun setAiModelsCache(json: String) { cache = json }
+    override suspend fun setAiModelsCache(json: String) {
+        cache = json
+    }
+
     override fun getAiModelsFetchedAt(): Flow<String?> = flowOf(fetchedAt)
-    override suspend fun setAiModelsFetchedAt(timestamp: String) { fetchedAt = timestamp }
+    override suspend fun setAiModelsFetchedAt(timestamp: String) {
+        fetchedAt = timestamp
+    }
 
     override fun getIsDarkTheme() = TODO()
     override suspend fun setIsDarkTheme(isDarkTheme: Boolean) = TODO()
@@ -142,14 +148,20 @@ class SyncAiModelsConfigUseCaseTest {
     fun rejectedServerConfigDoesNotOverwriteCache() = runTest {
         val cache = cacheOf(serverConfig("gpt-cached"))
         val prefs = FakePreferences(cache = cache)
-        useCase(FakeRemote(Result.Success(RawAiModelsConfig(3, serverConfig().models))), prefs).refreshIfDue()
+        useCase(
+            FakeRemote(Result.Success(RawAiModelsConfig(3, serverConfig().models))),
+            prefs
+        ).refreshIfDue()
         assertEquals(cache, prefs.cache)
         assertNull(prefs.fetchedAt)
     }
 
     @Test
     fun cacheWithNewerSchemaIsIgnoredAndHardcodeUsed() = runTest {
-        val newer = AiModelsCacheCodec.encode(1, (AiModelsConfigValidator.validate(serverConfig()) as AiModelsConfigResult.Valid).models)
+        val newer = AiModelsCacheCodec.encode(
+            1,
+            (AiModelsConfigValidator.validate(serverConfig()) as AiModelsConfigResult.Valid).models
+        )
             .replace("\"schemaVersion\":1", "\"schemaVersion\":3")
         val useCase = useCase(FakeRemote(Result.Failure("offline")), FakePreferences(cache = newer))
         useCase.applyCached()
@@ -158,7 +170,8 @@ class SyncAiModelsConfigUseCaseTest {
 
     @Test
     fun recentFetchStillTriggersRefresh() = runTest {
-        val prefs = FakePreferences(cache = cacheOf(serverConfig()), fetchedAt = (now - 1000).toString())
+        val prefs =
+            FakePreferences(cache = cacheOf(serverConfig()), fetchedAt = (now - 1000).toString())
         val remote = FakeRemote(Result.Success(serverConfig("gpt-new")))
         useCase(remote, prefs).refreshIfDue()
         assertEquals(1, remote.calls)

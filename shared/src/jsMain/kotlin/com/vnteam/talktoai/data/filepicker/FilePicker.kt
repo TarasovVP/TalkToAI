@@ -31,7 +31,11 @@ actual class FilePicker {
                     val base64 = dataUrl?.substringAfter(",")
                     val sizeBytes = file.size.toLong()
                     deferred.complete(
-                        if (base64 != null) PickedImage(base64Data = base64, mimeType = mimeType, sizeBytes = sizeBytes)
+                        if (base64 != null) PickedImage(
+                            base64Data = base64,
+                            mimeType = mimeType,
+                            sizeBytes = sizeBytes
+                        )
                         else null
                     )
                 }

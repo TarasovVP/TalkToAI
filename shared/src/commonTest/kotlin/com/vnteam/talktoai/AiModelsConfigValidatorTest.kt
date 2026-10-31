@@ -39,26 +39,34 @@ internal fun raw(
     enabled = enabled,
 )
 
-internal fun validConfig(schemaVersion: Long = 1, extra: List<RawAiModel> = emptyList()) = RawAiModelsConfig(
-    schemaVersion = schemaVersion,
-    models = listOf(
-        raw("gpt-a", "OPENAI", "FAST"),
-        raw("claude-a", "ANTHROPIC", "BALANCED"),
-    ) + extra,
-)
+internal fun validConfig(schemaVersion: Long = 1, extra: List<RawAiModel> = emptyList()) =
+    RawAiModelsConfig(
+        schemaVersion = schemaVersion,
+        models = listOf(
+            raw("gpt-a", "OPENAI", "FAST"),
+            raw("claude-a", "ANTHROPIC", "BALANCED"),
+        ) + extra,
+    )
 
 class AiModelsConfigValidatorTest {
 
     @Test
     fun validConfigIsApplied() {
-        val result = assertIs<AiModelsConfigResult.Valid>(AiModelsConfigValidator.validate(validConfig()))
+        val result =
+            assertIs<AiModelsConfigResult.Valid>(AiModelsConfigValidator.validate(validConfig()))
         assertEquals(listOf("gpt-a"), result.models[AiProviderType.OPENAI]!!.map { it.id })
         assertEquals(listOf("claude-a"), result.models[AiProviderType.ANTHROPIC]!!.map { it.id })
     }
 
     @Test
     fun unsupportedSchemaVersionIsRejected() {
-        assertIs<AiModelsConfigResult.Rejected>(AiModelsConfigValidator.validate(validConfig(schemaVersion = 3)))
+        assertIs<AiModelsConfigResult.Rejected>(
+            AiModelsConfigValidator.validate(
+                validConfig(
+                    schemaVersion = 3
+                )
+            )
+        )
     }
 
     @Test
@@ -67,7 +75,15 @@ class AiModelsConfigValidatorTest {
         val unknownProvider = raw("x", provider = "MISTRAL")
         val unknownTier = raw("y", tier = "HUGE")
         val result = assertIs<AiModelsConfigResult.Valid>(
-            AiModelsConfigValidator.validate(validConfig(extra = listOf(broken, unknownProvider, unknownTier)))
+            AiModelsConfigValidator.validate(
+                validConfig(
+                    extra = listOf(
+                        broken,
+                        unknownProvider,
+                        unknownTier
+                    )
+                )
+            )
         )
         assertEquals(listOf("gpt-a"), result.models[AiProviderType.OPENAI]!!.map { it.id })
     }
@@ -88,21 +104,46 @@ class AiModelsConfigValidatorTest {
     @Test
     fun nonPositiveContextWindowMeansUnknownAndKeepsModel() {
         val result = assertIs<AiModelsConfigResult.Valid>(
-            AiModelsConfigValidator.validate(validConfig(extra = listOf(raw("gpt-ctx", contextWindow = 0))))
+            AiModelsConfigValidator.validate(
+                validConfig(
+                    extra = listOf(
+                        raw(
+                            "gpt-ctx",
+                            contextWindow = 0
+                        )
+                    )
+                )
+            )
         )
-        assertEquals(0, result.models[AiProviderType.OPENAI]!!.first { it.id == "gpt-ctx" }.contextWindow)
+        assertEquals(
+            0,
+            result.models[AiProviderType.OPENAI]!!.first { it.id == "gpt-ctx" }.contextWindow
+        )
     }
 
     @Test
     fun emptyProviderAfterFilteringRejectsWholeConfig() {
-        val config = RawAiModelsConfig(1, listOf(raw("gpt-a"), raw("claude-a", "ANTHROPIC", enabled = false)))
+        val config = RawAiModelsConfig(
+            1,
+            listOf(raw("gpt-a"), raw("claude-a", "ANTHROPIC", enabled = false))
+        )
         assertIs<AiModelsConfigResult.Rejected>(AiModelsConfigValidator.validate(config))
     }
 
     @Test
     fun disabledModelsAreExcluded() {
         val result = assertIs<AiModelsConfigResult.Valid>(
-            AiModelsConfigValidator.validate(validConfig(extra = listOf(raw("gpt-off", tier = "POWERFUL", enabled = false))))
+            AiModelsConfigValidator.validate(
+                validConfig(
+                    extra = listOf(
+                        raw(
+                            "gpt-off",
+                            tier = "POWERFUL",
+                            enabled = false
+                        )
+                    )
+                )
+            )
         )
         assertTrue(result.models[AiProviderType.OPENAI]!!.none { it.id == "gpt-off" })
     }
@@ -111,7 +152,12 @@ class AiModelsConfigValidatorTest {
     fun modelsAreOrderedByTier() {
         val result = assertIs<AiModelsConfigResult.Valid>(
             AiModelsConfigValidator.validate(
-                validConfig(extra = listOf(raw("gpt-p", tier = "POWERFUL"), raw("gpt-b", tier = "BALANCED")))
+                validConfig(
+                    extra = listOf(
+                        raw("gpt-p", tier = "POWERFUL"),
+                        raw("gpt-b", tier = "BALANCED")
+                    )
+                )
             )
         )
         assertEquals(
@@ -144,8 +190,10 @@ class AiModelsConfigValidatorTest {
             }}}
           }}}}}
         """.trimIndent()
-        val doc = Json { ignoreUnknownKeys = true }.decodeFromString(FirestoreDocument.serializer(), body)
-        val result = assertIs<AiModelsConfigResult.Valid>(AiModelsConfigValidator.validate(doc.toRawAiModelsConfig()))
+        val doc =
+            Json { ignoreUnknownKeys = true }.decodeFromString(FirestoreDocument.serializer(), body)
+        val result =
+            assertIs<AiModelsConfigResult.Valid>(AiModelsConfigValidator.validate(doc.toRawAiModelsConfig()))
         assertEquals(12000, result.models[AiProviderType.OPENAI]!!.single().maxOutputTokens)
         assertEquals(1_050_000, result.models[AiProviderType.OPENAI]!!.single().contextWindow)
         assertEquals(16000, result.models[AiProviderType.ANTHROPIC]!!.single().maxOutputTokens)
@@ -178,10 +226,16 @@ class AiModelsConfigValidatorTest {
             }}}
           }}}}}
         """.trimIndent()
-        val doc = Json { ignoreUnknownKeys = true }.decodeFromString(FirestoreDocument.serializer(), body)
-        val result = assertIs<AiModelsConfigResult.Valid>(AiModelsConfigValidator.validate(doc.toRawAiModelsConfig()))
-        assertEquals(listOf("gpt-fast", "gpt-balanced"), result.models[AiProviderType.OPENAI]!!.map { it.id })
-        assertEquals(listOf("claude-balanced"), result.models[AiProviderType.ANTHROPIC]!!.map { it.id })
+        val doc =
+            Json { ignoreUnknownKeys = true }.decodeFromString(FirestoreDocument.serializer(), body)
+        val result =
+            assertIs<AiModelsConfigResult.Valid>(AiModelsConfigValidator.validate(doc.toRawAiModelsConfig()))
+        assertEquals(
+            listOf("gpt-fast", "gpt-balanced"),
+            result.models[AiProviderType.OPENAI]!!.map { it.id })
+        assertEquals(
+            listOf("claude-balanced"),
+            result.models[AiProviderType.ANTHROPIC]!!.map { it.id })
     }
 
     @Test
@@ -199,13 +253,15 @@ class AiModelsConfigValidatorTest {
             }}}
           }}}}}
         """.trimIndent()
-        val doc = Json { ignoreUnknownKeys = true }.decodeFromString(FirestoreDocument.serializer(), body)
+        val doc =
+            Json { ignoreUnknownKeys = true }.decodeFromString(FirestoreDocument.serializer(), body)
         assertIs<AiModelsConfigResult.Rejected>(AiModelsConfigValidator.validate(doc.toRawAiModelsConfig()))
     }
 
     @Test
     fun cacheRoundTripsThroughValidator() {
-        val valid = assertIs<AiModelsConfigResult.Valid>(AiModelsConfigValidator.validate(validConfig()))
+        val valid =
+            assertIs<AiModelsConfigResult.Valid>(AiModelsConfigValidator.validate(validConfig()))
         val encoded = AiModelsCacheCodec.encode(valid.schemaVersion, valid.models)
         val decoded = AiModelsCacheCodec.decode(encoded)!!
         val again = assertIs<AiModelsConfigResult.Valid>(AiModelsConfigValidator.validate(decoded))

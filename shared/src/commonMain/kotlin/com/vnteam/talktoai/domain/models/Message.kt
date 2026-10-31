@@ -22,7 +22,8 @@ data class Message(
     var thumbnailBase64: String? = null,
 ) {
     @Transient
-    val message: String = content.filterIsInstance<MessageContent.Text>().joinToString("") { it.text }
+    val message: String =
+        content.filterIsInstance<MessageContent.Text>().joinToString("") { it.text }
 }
 
 fun List<Message>.imageStorageKeys(): List<String> =

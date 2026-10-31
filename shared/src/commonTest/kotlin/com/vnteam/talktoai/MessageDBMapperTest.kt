@@ -62,7 +62,8 @@ class MessageDBMapperTest {
     @Test
     fun rowWithTextOnlyContentJsonDeserializesCorrectly() {
         val content = listOf(MessageContent.Text("Hello stored"))
-        val db = makeMessageDB(message = "Hello stored", contentJson = testJson.encodeToString(content))
+        val db =
+            makeMessageDB(message = "Hello stored", contentJson = testJson.encodeToString(content))
         val result = mapper.mapFromImplModel(db)
         assertEquals(1, result.content.size)
         val text = assertIs<MessageContent.Text>(result.content[0])
@@ -73,9 +74,14 @@ class MessageDBMapperTest {
     fun rowWithImageContentJsonDeserializesImageBlock() {
         val content = listOf(
             MessageContent.Text("Look at this"),
-            MessageContent.Image(base64Data = "abc123", mimeType = "image/jpeg", storageKey = "key.jpg"),
+            MessageContent.Image(
+                base64Data = "abc123",
+                mimeType = "image/jpeg",
+                storageKey = "key.jpg"
+            ),
         )
-        val db = makeMessageDB(message = "Look at this", contentJson = testJson.encodeToString(content))
+        val db =
+            makeMessageDB(message = "Look at this", contentJson = testJson.encodeToString(content))
         val result = mapper.mapFromImplModel(db)
         assertEquals(2, result.content.size)
         val text = assertIs<MessageContent.Text>(result.content[0])
@@ -111,7 +117,11 @@ class MessageDBMapperTest {
             id = 3L,
             content = listOf(
                 MessageContent.Text("With image"),
-                MessageContent.Image(base64Data = "data", mimeType = "image/png", storageKey = "key.png"),
+                MessageContent.Image(
+                    base64Data = "data",
+                    mimeType = "image/png",
+                    storageKey = "key.png"
+                ),
             ),
         )
         val db = mapper.mapToImplModel(msg)
@@ -186,7 +196,8 @@ class MessageDBMapperTest {
 
     @Test
     fun mapToImplModelEncodesIncompleteAsZero() {
-        val msg = Message(id = 1L, content = listOf(MessageContent.Text("partial")), isComplete = false)
+        val msg =
+            Message(id = 1L, content = listOf(MessageContent.Text("partial")), isComplete = false)
         val db = mapper.mapToImplModel(msg)
         assertEquals(0L, db.isComplete)
     }
@@ -209,7 +220,14 @@ class MessageDBMapperTest {
 
     @Test
     fun tokenFieldsRoundTrip() {
-        val db = mapper.mapToImplModel(Message(inputTokens = 12, outputTokens = 10, cacheReadTokens = 1, cacheWriteTokens = 2))
+        val db = mapper.mapToImplModel(
+            Message(
+                inputTokens = 12,
+                outputTokens = 10,
+                cacheReadTokens = 1,
+                cacheWriteTokens = 2
+            )
+        )
         val back = mapper.mapFromImplModel(db)
         assertEquals(12, back.inputTokens)
         assertEquals(10, back.outputTokens)
@@ -219,7 +237,11 @@ class MessageDBMapperTest {
 
     @Test
     fun thumbnailBase64RoundTripsThroughMapToAndFromImplModel() {
-        val msg = Message(id = 4L, content = listOf(MessageContent.Text("hi")), thumbnailBase64 = "aGVsbG8=")
+        val msg = Message(
+            id = 4L,
+            content = listOf(MessageContent.Text("hi")),
+            thumbnailBase64 = "aGVsbG8="
+        )
         val db = mapper.mapToImplModel(msg)
         assertEquals("aGVsbG8=", db.thumbnailBase64)
         val back = mapper.mapFromImplModel(db)

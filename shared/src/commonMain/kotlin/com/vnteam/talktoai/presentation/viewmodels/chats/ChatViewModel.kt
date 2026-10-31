@@ -3,12 +3,12 @@ package com.vnteam.talktoai.presentation.viewmodels.chats
 import androidx.lifecycle.viewModelScope
 import com.vnteam.talktoai.Constants
 import com.vnteam.talktoai.Res
+import com.vnteam.talktoai.data.filestorage.ImageCompressor
+import com.vnteam.talktoai.data.filestorage.ImageStorage
 import com.vnteam.talktoai.data.network.Result
 import com.vnteam.talktoai.data.network.UNKNOWN_ERROR
 import com.vnteam.talktoai.data.network.ai.TokenUsage
 import com.vnteam.talktoai.data.network.onSuccess
-import com.vnteam.talktoai.data.filestorage.ImageCompressor
-import com.vnteam.talktoai.data.filestorage.ImageStorage
 import com.vnteam.talktoai.dateToMilliseconds
 import com.vnteam.talktoai.domain.enums.AiProviderType
 import com.vnteam.talktoai.domain.enums.MessageStatus
@@ -29,8 +29,8 @@ import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.chats.UpdateChat
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.messages.DeleteMessagesUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.messages.GetMessagesFromChatUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.messages.InsertMessageUseCase
-import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.settings.AiTierUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.settings.AiProviderUseCase
+import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.settings.AiTierUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.settings.GlobalContextUseCase
 import com.vnteam.talktoai.presentation.viewmodels.BaseViewModel
 import com.vnteam.talktoai.utils.AnimationUtils
@@ -108,7 +108,10 @@ class ChatViewModel(
         launchWithErrorHandling {
             aiProviderUseCase.get().collect { result ->
                 if (result is Result.Success && !result.data.isNullOrEmpty()) {
-                    _globalProvider.value = runCatching { AiProviderType.valueOf(result.data!!) }.getOrDefault(AiProviderType.OPENAI)
+                    _globalProvider.value =
+                        runCatching { AiProviderType.valueOf(result.data!!) }.getOrDefault(
+                            AiProviderType.OPENAI
+                        )
                 }
             }
         }
@@ -191,7 +194,11 @@ class ChatViewModel(
         }
     }
 
-    fun sendMessage(chatId: Long, messageText: String, attachedImage: MessageContent.Image? = null) {
+    fun sendMessage(
+        chatId: Long,
+        messageText: String,
+        attachedImage: MessageContent.Image? = null,
+    ) {
         if (messageText.isBlank() && attachedImage == null) return
         val now = Clock.System.now()
         val userMsgId = now.toEpochMilliseconds()
@@ -220,14 +227,20 @@ class ChatViewModel(
                 img.copy(storageKey = key)
             }
             val thumbnailBase64 = attachedImage?.let { img ->
-                imageCompressor.makeThumbnail(img.base64Data.orEmpty(), img.mimeType).also { result ->
-                    if (result == null) {
-                        println("ChatViewModel: thumbnail generation failed, sending without synced thumbnail")
+                imageCompressor.makeThumbnail(img.base64Data.orEmpty(), img.mimeType)
+                    .also { result ->
+                        if (result == null) {
+                            println("ChatViewModel: thumbnail generation failed, sending without synced thumbnail")
+                        }
                     }
-                }
             }
             val effectiveImage = savedImage ?: attachedImage
-            insertMessage(userMsg.copy(attachedImage = effectiveImage, thumbnailBase64 = thumbnailBase64))
+            insertMessage(
+                userMsg.copy(
+                    attachedImage = effectiveImage,
+                    thumbnailBase64 = thumbnailBase64
+                )
+            )
             insertMessage(tempMsg)
             val combinedContext = listOfNotNull(
                 _globalContext.value?.takeIf { it.isNotBlank() },
@@ -254,7 +267,8 @@ class ChatViewModel(
         chatTemperature: Float?,
         history: List<MessageUI>,
     ) {
-        val providerType = resolveEffectiveProvider(_currentChatLiveData.value?.aiProvider, _globalProvider.value)
+        val providerType =
+            resolveEffectiveProvider(_currentChatLiveData.value?.aiProvider, _globalProvider.value)
         val tier = chatAiTier?.let { parseTier(it) } ?: _aiTier.value
         val selectedModel = AiModels.resolve(providerType, tier)
         if (selectedModel == null) {
@@ -269,7 +283,8 @@ class ChatViewModel(
         val model = selectedModel.id
         val maxOutputTokens = selectedModel.maxOutputTokens
         val contextWindow = selectedModel.contextWindow.takeIf { it > 0 } ?: FALLBACK_CONTEXT_WINDOW
-        val historyBudget = ((contextWindow * CONTEXT_WINDOW_FILL_RATIO).toInt() - maxOutputTokens).coerceAtLeast(0)
+        val historyBudget =
+            ((contextWindow * CONTEXT_WINDOW_FILL_RATIO).toInt() - maxOutputTokens).coerceAtLeast(0)
         var remainingTokens = historyBudget -
                 estimateTokens(systemContext.orEmpty()) -
                 estimateTokens(messageText)
@@ -283,7 +298,12 @@ class ChatViewModel(
             .reversed()
         val messages = buildList {
             if (!systemContext.isNullOrBlank()) {
-                add(AiMessage(role = Constants.MESSAGE_ROLE_SYSTEM, content = listOf(MessageContent.Text(systemContext))))
+                add(
+                    AiMessage(
+                        role = Constants.MESSAGE_ROLE_SYSTEM,
+                        content = listOf(MessageContent.Text(systemContext))
+                    )
+                )
             }
             trimmedHistory.forEach { msg ->
                 add(
@@ -317,7 +337,14 @@ class ChatViewModel(
             var terminalHandled = false
             var lastUsage: TokenUsage? = null
             try {
-                sendRequestUseCase.execute(model, messages, null, providerType, temperature, maxOutputTokens).collect { result ->
+                sendRequestUseCase.execute(
+                    model,
+                    messages,
+                    null,
+                    providerType,
+                    temperature,
+                    maxOutputTokens
+                ).collect { result ->
                     when (result) {
                         is Result.Success -> {
                             val aiResponse = result.data ?: return@collect
@@ -328,11 +355,13 @@ class ChatViewModel(
                             if (fallbackFrom != null && !fallbackHandled) {
                                 fallbackHandled = true
                                 val currentChat = _currentChatLiveData.value
-                                val chatDomain = currentChat?.let { chatUIMapper.mapFromImplModel(it) }
+                                val chatDomain =
+                                    currentChat?.let { chatUIMapper.mapFromImplModel(it) }
                                 if (chatDomain != null) {
                                     val updated = chatDomain.copy(aiTier = ModelTier.BALANCED.name)
                                     updateChatUseCase.execute(updated)
-                                    _currentChatLiveData.value = chatUIMapper.mapToImplModel(updated)
+                                    _currentChatLiveData.value =
+                                        chatUIMapper.mapToImplModel(updated)
                                 }
                                 _modelFallback.emit(Pair(fallbackFrom, aiResponse.model))
                             }

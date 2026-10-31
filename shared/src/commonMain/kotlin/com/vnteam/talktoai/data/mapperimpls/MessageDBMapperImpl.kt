@@ -6,7 +6,6 @@ import com.vnteam.talktoai.domain.enums.MessageStatus
 import com.vnteam.talktoai.domain.mappers.MessageDBMapper
 import com.vnteam.talktoai.domain.models.Message
 import com.vnteam.talktoai.domain.models.MessageContent
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 private val json = Json { ignoreUnknownKeys = true }
@@ -15,7 +14,8 @@ class MessageDBMapperImpl : MessageDBMapper {
 
     override fun mapToImplModel(from: Message): MessageDB {
         val textFallback = from.message
-        val contentJson = runCatching { json.encodeToString<List<MessageContent>>(from.content) }.getOrNull()
+        val contentJson =
+            runCatching { json.encodeToString<List<MessageContent>>(from.content) }.getOrNull()
         return MessageDB(
             from.id.orZero(),
             from.chatId,

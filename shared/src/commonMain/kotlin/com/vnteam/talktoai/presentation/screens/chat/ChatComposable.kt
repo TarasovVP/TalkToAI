@@ -51,26 +51,24 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
-import com.vnteam.talktoai.data.filepicker.FilePicker
-import com.vnteam.talktoai.data.filestorage.ImageStorage
-import com.vnteam.talktoai.domain.models.AiModels
-import com.vnteam.talktoai.domain.models.ImageValidationResult
-import com.vnteam.talktoai.domain.models.MessageContent
-import com.vnteam.talktoai.domain.models.PickedImage
-import com.vnteam.talktoai.domain.models.validate
-import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
 import com.vnteam.talktoai.CommonExtensions.EMPTY
 import com.vnteam.talktoai.CommonExtensions.isTrue
 import com.vnteam.talktoai.Constants
-import com.vnteam.talktoai.domain.aimodels.formatTokenCount
 import com.vnteam.talktoai.Constants.DEFAULT_CHAT_ID
 import com.vnteam.talktoai.Res
 import com.vnteam.talktoai.avatar_ai
 import com.vnteam.talktoai.clearCheckToAction
+import com.vnteam.talktoai.data.filepicker.FilePicker
+import com.vnteam.talktoai.data.filestorage.ImageStorage
 import com.vnteam.talktoai.dateToMilliseconds
+import com.vnteam.talktoai.domain.aimodels.formatTokenCount
 import com.vnteam.talktoai.domain.enums.MessageStatus
+import com.vnteam.talktoai.domain.models.AiModels
 import com.vnteam.talktoai.domain.models.Chat
+import com.vnteam.talktoai.domain.models.ImageValidationResult
+import com.vnteam.talktoai.domain.models.MessageContent
+import com.vnteam.talktoai.domain.models.PickedImage
+import com.vnteam.talktoai.domain.models.validate
 import com.vnteam.talktoai.domain.sealed_classes.MessageAction
 import com.vnteam.talktoai.ic_chat_add
 import com.vnteam.talktoai.ic_chat_add_light
@@ -107,7 +105,9 @@ import com.vnteam.talktoai.presentation.viewmodels.chats.ChatListViewModel
 import com.vnteam.talktoai.presentation.viewmodels.chats.ChatViewModel
 import com.vnteam.talktoai.textToAction
 import com.vnteam.talktoai.utils.screenWidth
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.time.Clock
 
@@ -264,7 +264,11 @@ fun ChatContent(chatId: Long) {
                         supportsVision = supportsVision.value,
                         stringRes = stringRes,
                         onSend = { messageText, image ->
-                            viewModel.sendMessage(currentChatState.value?.id ?: 0, messageText, image)
+                            viewModel.sendMessage(
+                                currentChatState.value?.id ?: 0,
+                                messageText,
+                                image
+                            )
                         },
                         onValidationError = { msg ->
                             screenState.value = screenState.value.copy(
@@ -542,7 +546,12 @@ private fun Message(
                                                 .size(160.dp)
                                                 .clip(RoundedCornerShape(8.dp))
                                                 .clickable {
-                                                    onImageTap(FullScreenImage(path, isPreviewOnly = false))
+                                                    onImageTap(
+                                                        FullScreenImage(
+                                                            path,
+                                                            isPreviewOnly = false
+                                                        )
+                                                    )
                                                 }
                                         )
 
@@ -605,7 +614,13 @@ private fun Message(
                         (message.updatedAt * 1000).millsSecondsToDateTime()
                     } else {
                         val tokens = message.inputTokens?.let {
-                            "  ·  ↑${formatTokenCount(it)} ↓${message.outputTokens?.let { out -> formatTokenCount(out) } ?: "?"}"
+                            "  ·  ↑${formatTokenCount(it)} ↓${
+                                message.outputTokens?.let { out ->
+                                    formatTokenCount(
+                                        out
+                                    )
+                                } ?: "?"
+                            }"
                         }.orEmpty()
                         "${AiModels.displayNameFor(message.author)}  ·  ${(message.updatedAt * 1000).millsSecondsToDateTime()}$tokens"
                     },
@@ -713,6 +728,7 @@ fun ChatInputArea(
                                     mimeType = picked.mimeType,
                                 )
                             }
+
                             is ImageValidationResult.TooLarge -> onValidationError(stringRes.MESSAGE_IMAGE_TOO_LARGE)
                             is ImageValidationResult.UnsupportedType -> onValidationError(stringRes.MESSAGE_IMAGE_UNSUPPORTED_TYPE)
                         }

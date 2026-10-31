@@ -21,7 +21,12 @@ val desktopModule = module {
     single { ShareUtils() }
     single { FilePicker() }
     single {
-        ImageStorage(File(System.getProperty(JVM_USER_HOME_PROPERTY), JVM_APP_DIR_NAME).resolve("images"))
+        ImageStorage(
+            File(
+                System.getProperty(JVM_USER_HOME_PROPERTY),
+                JVM_APP_DIR_NAME
+            ).resolve("images")
+        )
     }
     single { ImageCompressor() }
 }

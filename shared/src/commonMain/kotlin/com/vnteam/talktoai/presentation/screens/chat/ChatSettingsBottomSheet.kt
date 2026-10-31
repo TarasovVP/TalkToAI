@@ -6,13 +6,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Slider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,9 +30,9 @@ import com.vnteam.talktoai.domain.enums.AiProviderType
 import com.vnteam.talktoai.domain.enums.ModelTier
 import com.vnteam.talktoai.domain.models.AiModels
 import com.vnteam.talktoai.domain.models.Chat
+import com.vnteam.talktoai.domain.models.parseTier
 import com.vnteam.talktoai.presentation.ui.components.ChatSheetWrapper
 import com.vnteam.talktoai.presentation.ui.components.PrimaryButton
-import com.vnteam.talktoai.domain.models.parseTier
 import com.vnteam.talktoai.presentation.ui.resources.LocalStringResources
 import com.vnteam.talktoai.presentation.ui.resources.labelFor
 import com.vnteam.talktoai.presentation.viewmodels.chats.ChatSettingsViewModel
@@ -61,14 +61,17 @@ fun ChatSettingsBottomSheet(
         ?: globalProvider.value
     val providerKey = if (chat.aiProvider == null) globalProvider.value else null
     val chatProvider = remember(chat.id, providerKey) { mutableStateOf(initialProvider) }
-    val chatTier = remember(chat.id, providerKey) { mutableStateOf(chat.aiTier?.let { parseTier(it) }) }
+    val chatTier =
+        remember(chat.id, providerKey) { mutableStateOf(chat.aiTier?.let { parseTier(it) }) }
     val providerDropdownExpanded = remember { mutableStateOf(false) }
     val dropdownExpanded = remember { mutableStateOf(false) }
 
     val sameProviderAsGlobal = chatProvider.value == globalProvider.value
-    val effectiveTier = chatTier.value ?: if (sameProviderAsGlobal) globalAiTier.value else ModelTier.BALANCED
+    val effectiveTier =
+        chatTier.value ?: if (sameProviderAsGlobal) globalAiTier.value else ModelTier.BALANCED
     val resolvedModel = AiModels.resolve(chatProvider.value, effectiveTier)
-    val hasOverride = !sameProviderAsGlobal || (chatTier.value != null && chatTier.value != globalAiTier.value)
+    val hasOverride =
+        !sameProviderAsGlobal || (chatTier.value != null && chatTier.value != globalAiTier.value)
     val currentModelSupportsTemperature = resolvedModel?.supportsTemperature == true
 
     val hasChanges = chatName.value != chat.name.orEmpty() ||
@@ -143,7 +146,8 @@ fun ChatSettingsBottomSheet(
                 ) {
                     AiProviderType.entries.forEach { provider ->
                         val isGlobalProvider = provider == globalProvider.value
-                        val providerLabel = if (isGlobalProvider) "${provider.name} (${stringRes.CHAT_SETTINGS_GLOBAL_LABEL})" else provider.name
+                        val providerLabel =
+                            if (isGlobalProvider) "${provider.name} (${stringRes.CHAT_SETTINGS_GLOBAL_LABEL})" else provider.name
                         DropdownMenuItem(
                             text = { Text(text = providerLabel, color = fieldContentColor) },
                             onClick = {
@@ -190,7 +194,10 @@ fun ChatSettingsBottomSheet(
                 ) {
                     ModelTier.entries.forEach { tier ->
                         val isGlobalTier = sameProviderAsGlobal && tier == globalAiTier.value
-                        val label = if (isGlobalTier) "${stringRes.labelFor(tier)} (${stringRes.CHAT_SETTINGS_GLOBAL_LABEL})" else stringRes.labelFor(tier)
+                        val label =
+                            if (isGlobalTier) "${stringRes.labelFor(tier)} (${stringRes.CHAT_SETTINGS_GLOBAL_LABEL})" else stringRes.labelFor(
+                                tier
+                            )
                         DropdownMenuItem(
                             text = { Text(text = label, color = fieldContentColor) },
                             onClick = {
@@ -211,7 +218,12 @@ fun ChatSettingsBottomSheet(
             contextTokens.value?.let { used ->
                 val window = resolvedModel?.contextWindow ?: 0
                 Text(
-                    text = "${stringRes.CHAT_SETTINGS_CONTEXT_LABEL}: ${formatContextUsage(used, window)}",
+                    text = "${stringRes.CHAT_SETTINGS_CONTEXT_LABEL}: ${
+                        formatContextUsage(
+                            used,
+                            window
+                        )
+                    }",
                     fontSize = 12.sp,
                     modifier = Modifier.padding(bottom = 16.dp)
                 )

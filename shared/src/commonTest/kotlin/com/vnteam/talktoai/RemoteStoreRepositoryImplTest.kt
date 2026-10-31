@@ -36,7 +36,8 @@ class RemoteStoreRepositoryImplTest {
 
     @Test
     fun messageWithNoImageProducesTextOnlyContentOnRoundTrip() {
-        val original = Message(id = 2L, chatId = 10L, content = listOf(MessageContent.Text("just text")))
+        val original =
+            Message(id = 2L, chatId = 10L, content = listOf(MessageContent.Text("just text")))
         val doc = FirestoreDocument(fields = original.toFields())
         val restored = doc.toMessage()!!
 

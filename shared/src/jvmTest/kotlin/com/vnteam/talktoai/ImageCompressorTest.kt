@@ -20,7 +20,12 @@ class ImageCompressorTest {
 
     private val compressor = ImageCompressor()
 
-    private fun solidColorImageBase64(width: Int, height: Int, format: String, color: Color): String {
+    private fun solidColorImageBase64(
+        width: Int,
+        height: Int,
+        format: String,
+        color: Color,
+    ): String {
         val type = if (format == "jpg") BufferedImage.TYPE_INT_RGB else BufferedImage.TYPE_INT_ARGB
         val image = BufferedImage(width, height, type)
         image.createGraphics().apply {

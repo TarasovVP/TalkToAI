@@ -14,14 +14,15 @@ actual class ImageStorage(private val context: Context) {
 
     private val dir by lazy { File(context.filesDir, "images") }
 
-    actual suspend fun save(base64Data: String, mimeType: String): String? = withContext(Dispatchers.IO) {
-        runCatching {
-            dir.mkdirs()
-            val key = "${generateUUID()}.${extensionFor(mimeType)}"
-            File(dir, key).writeBytes(Base64.decode(base64Data))
-            key
-        }.getOrNull()
-    }
+    actual suspend fun save(base64Data: String, mimeType: String): String? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                dir.mkdirs()
+                val key = "${generateUUID()}.${extensionFor(mimeType)}"
+                File(dir, key).writeBytes(Base64.decode(base64Data))
+                key
+            }.getOrNull()
+        }
 
     actual suspend fun load(storageKey: String): String? = withContext(Dispatchers.IO) {
         runCatching {

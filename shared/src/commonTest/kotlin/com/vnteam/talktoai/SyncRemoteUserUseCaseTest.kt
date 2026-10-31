@@ -21,7 +21,10 @@ import kotlin.test.assertIs
 
 private class FakeMessageRepo(private var messages: List<Message>) : MessageRepository {
     var inserted: List<Message> = emptyList()
-    override suspend fun insertMessages(messages: List<Message>) { inserted = messages }
+    override suspend fun insertMessages(messages: List<Message>) {
+        inserted = messages
+    }
+
     override suspend fun insertMessage(message: Message) = TODO()
     override suspend fun getMessages(): Flow<List<Message>> = flowOf(messages)
     override suspend fun getMessagesFromChat(chatId: Long) = TODO()
@@ -30,7 +33,9 @@ private class FakeMessageRepo(private var messages: List<Message>) : MessageRepo
     override suspend fun deleteMessages(messageIds: List<Long>) = TODO()
     override suspend fun deleteMessagesFromChat(chatId: Long) = TODO()
     override suspend fun updateMessages(messages: List<Message>) = TODO()
-    override suspend fun clearMessages() { messages = emptyList() }
+    override suspend fun clearMessages() {
+        messages = emptyList()
+    }
 }
 
 private class FakeChatRepo : ChatRepository {
@@ -47,7 +52,8 @@ private class FakeChatRepo : ChatRepository {
 
 private class FakeRemoteStore(private val remoteUser: RemoteUser) : RemoteStoreRepository {
     override fun getRemoteUser(): Flow<Result<RemoteUser>> = flowOf(Result.Success(remoteUser))
-    override fun getRemoteSettings(): Flow<Result<Map<String, String?>>> = flowOf(Result.Success(emptyMap()))
+    override fun getRemoteSettings(): Flow<Result<Map<String, String?>>> =
+        flowOf(Result.Success(emptyMap()))
 
     override fun insertRemoteUser(remoteUser: RemoteUser) = TODO()
     override fun updateRemoteUser(remoteUser: RemoteUser) = TODO()

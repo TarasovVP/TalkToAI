@@ -24,7 +24,10 @@ class FirestoreService(private val client: FirestoreHttpClient) {
         idToken: String,
     ): Boolean = runCatching {
         val response = client.httpClient.patch("$base/$path") {
-            header(NetworkConstants.OPENAI_AUTHORIZATION_HEADER, "${NetworkConstants.BEARER_PREFIX}$idToken")
+            header(
+                NetworkConstants.OPENAI_AUTHORIZATION_HEADER,
+                "${NetworkConstants.BEARER_PREFIX}$idToken"
+            )
             setBody(FirestoreDocument(fields = fields))
         }
         if (!response.status.isSuccess()) {
@@ -35,7 +38,10 @@ class FirestoreService(private val client: FirestoreHttpClient) {
 
     suspend fun deleteDocument(path: String, idToken: String): Boolean = runCatching {
         val response = client.httpClient.delete("$base/$path") {
-            header(NetworkConstants.OPENAI_AUTHORIZATION_HEADER, "${NetworkConstants.BEARER_PREFIX}$idToken")
+            header(
+                NetworkConstants.OPENAI_AUTHORIZATION_HEADER,
+                "${NetworkConstants.BEARER_PREFIX}$idToken"
+            )
         }
         val ok = response.status.isSuccess()
         if (!ok) {
@@ -44,16 +50,25 @@ class FirestoreService(private val client: FirestoreHttpClient) {
         ok
     }.getOrDefault(false)
 
-    suspend fun listDocuments(collectionPath: String, idToken: String): Result<List<FirestoreDocument>> =
+    suspend fun listDocuments(
+        collectionPath: String,
+        idToken: String,
+    ): Result<List<FirestoreDocument>> =
         runCatching {
             val response = client.httpClient.get("$base/$collectionPath") {
-                header(NetworkConstants.OPENAI_AUTHORIZATION_HEADER, "${NetworkConstants.BEARER_PREFIX}$idToken")
+                header(
+                    NetworkConstants.OPENAI_AUTHORIZATION_HEADER,
+                    "${NetworkConstants.BEARER_PREFIX}$idToken"
+                )
             }
             if (response.status.isSuccess()) {
                 Result.Success(response.body<FirestoreListResponse>().documents.orEmpty())
             } else {
                 if (response.status.value in 401..403) AuthEventBus.emitUnauthorized()
-                Result.Failure("Firestore error ${response.status.value}", statusCode = response.status.value)
+                Result.Failure(
+                    "Firestore error ${response.status.value}",
+                    statusCode = response.status.value
+                )
             }
         }.getOrElse { Result.Failure(it.message ?: "Unknown error") }
 
@@ -63,7 +78,10 @@ class FirestoreService(private val client: FirestoreHttpClient) {
         idToken: String,
     ): List<FirestoreDocument> = runCatching {
         val response = client.httpClient.post("$base/$parentPath:runQuery") {
-            header(NetworkConstants.OPENAI_AUTHORIZATION_HEADER, "${NetworkConstants.BEARER_PREFIX}$idToken")
+            header(
+                NetworkConstants.OPENAI_AUTHORIZATION_HEADER,
+                "${NetworkConstants.BEARER_PREFIX}$idToken"
+            )
             setBody(query)
         }
         if (response.status.isSuccess()) {
@@ -78,7 +96,10 @@ class FirestoreService(private val client: FirestoreHttpClient) {
     suspend fun getDocument(path: String, idToken: String): FirestoreDocument? = runCatching {
         val response = client.httpClient.get("$base/$path") {
             if (idToken.isNotBlank()) {
-                header(NetworkConstants.OPENAI_AUTHORIZATION_HEADER, "${NetworkConstants.BEARER_PREFIX}$idToken")
+                header(
+                    NetworkConstants.OPENAI_AUTHORIZATION_HEADER,
+                    "${NetworkConstants.BEARER_PREFIX}$idToken"
+                )
             }
         }
         if (response.status.isSuccess()) {

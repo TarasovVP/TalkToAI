@@ -41,18 +41,23 @@ object AiModelsConfigValidator {
         return AiModelsConfigResult.Valid(version.toInt(), byProvider, warnings)
     }
 
-    private fun parseModel(raw: RawAiModel, warnings: MutableList<String>): Pair<AiProviderType, AiModel>? {
+    private fun parseModel(
+        raw: RawAiModel,
+        warnings: MutableList<String>,
+    ): Pair<AiProviderType, AiModel>? {
         fun drop(reason: String): Pair<AiProviderType, AiModel>? {
             warnings += "model '${raw.id}' dropped: $reason"
             return null
         }
         if (raw.id.isBlank()) return drop("blank id")
-        val displayName = raw.displayName?.takeIf { it.isNotBlank() } ?: return drop("displayName is missing")
+        val displayName =
+            raw.displayName?.takeIf { it.isNotBlank() } ?: return drop("displayName is missing")
         val provider = AiProviderType.entries.firstOrNull { it.name == raw.provider }
             ?: return drop("unknown provider '${raw.provider}'")
         val tier = ModelTier.entries.firstOrNull { it.name == raw.tier }
             ?: return drop("unknown tier '${raw.tier}'")
-        val supportsTemperature = raw.supportsTemperature ?: return drop("supportsTemperature is missing")
+        val supportsTemperature =
+            raw.supportsTemperature ?: return drop("supportsTemperature is missing")
         val supportsVision = raw.supportsVision ?: return drop("supportsVision is missing")
 
         val maxOutput = raw.maxOutputTokens?.takeIf { it in 1..Int.MAX_VALUE }?.toInt()

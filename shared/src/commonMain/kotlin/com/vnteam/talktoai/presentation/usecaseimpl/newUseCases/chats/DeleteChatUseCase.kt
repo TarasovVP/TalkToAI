@@ -27,7 +27,8 @@ class DeleteChatUseCase(
 
     override suspend fun execute(params: Chat): Result<Unit> {
         val chatId = params.id ?: DEFAULT_CHAT_ID
-        val storageKeys = messageRepository.getMessagesFromChat(chatId).firstOrNull().orEmpty().imageStorageKeys()
+        val storageKeys =
+            messageRepository.getMessagesFromChat(chatId).firstOrNull().orEmpty().imageStorageKeys()
         val userAuth = preferencesRepository.getUserEmail().firstOrNull()
         if (userAuth.getUserAuth().isAuthorisedUser()) {
             if (!networkState.isNetworkAvailable()) {
