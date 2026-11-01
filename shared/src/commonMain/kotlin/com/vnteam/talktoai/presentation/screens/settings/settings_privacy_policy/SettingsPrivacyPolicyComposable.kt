@@ -1,14 +1,23 @@
 package com.vnteam.talktoai.presentation.screens.settings.settings_privacy_policy
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.vnteam.talktoai.Constants.PRIVACY_POLICY
 import com.vnteam.talktoai.presentation.ui.resources.LocalStringResources
@@ -38,56 +47,48 @@ fun SettingsPrivacyPolicyContent() {
         else -> null
     }
 
-    contentToShow?.let { content ->
-        if (content.startsWith("http")) {
-            AppWebView(content) {}
-        } else {
-            PrivacyPolicyTextContent(content)
-        }
-    }
+    contentToShow?.let { content -> PrivacyPolicyTextContent(content) }
 }
 
 @Composable
 fun PrivacyPolicyTextContent(htmlContent: String) {
-    val plainText = remember(htmlContent) { htmlContent.stripHtml() }
+    val linkColor = MaterialTheme.colorScheme.primary
+    val blocks = remember(htmlContent, linkColor) {
+        parseHtmlBlocks(
+            htmlContent,
+            TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline))
+        )
+    }
+    val typography = MaterialTheme.typography
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp)
+            .padding(horizontal = 16.dp),
+        contentPadding = PaddingValues(vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
-            Text(text = plainText)
+        items(blocks) { block ->
+            when (block) {
+                is HtmlBlock.Heading -> Text(
+                    text = block.text,
+                    style = typography.titleMedium,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+
+                is HtmlBlock.Paragraph -> Text(text = block.text, style = typography.bodyMedium)
+                is HtmlBlock.ListItem -> Row(modifier = Modifier.padding(start = 8.dp)) {
+                    Text(
+                        text = block.marker,
+                        style = typography.bodyMedium,
+                        modifier = Modifier.width(24.dp)
+                    )
+                    Text(
+                        text = block.text,
+                        style = typography.bodyMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
         }
     }
-}
-
-private fun String.stripHtml(): String {
-    return this
-        .replace("<![CDATA[", "")
-        .replace("]]>", "")
-        .replace(
-            Regex(
-                "<style[^>]*>[\\s\\S]*?</style>",
-                RegexOption.IGNORE_CASE
-            ), ""
-        )
-        .replace(
-            Regex(
-                "<head[^>]*>[\\s\\S]*?</head>",
-                RegexOption.IGNORE_CASE
-            ), ""
-        )
-        .replace(Regex("<br\\s*/?>", RegexOption.IGNORE_CASE), "\n")
-        .replace(Regex("<p[^>]*>", RegexOption.IGNORE_CASE), "\n")
-        .replace(Regex("</p>", RegexOption.IGNORE_CASE), "\n")
-        .replace(Regex("<li[^>]*>", RegexOption.IGNORE_CASE), "\n• ")
-        .replace(Regex("<[^>]+>"), "")
-        .replace(Regex("&[a-z]+;"), " ")
-        .replace(Regex("\n{3,}"), "\n\n")
-        .trim()
-}
-
-@Composable
-fun AppWebView(webUrl: String, onWebViewInit: () -> Unit) {
-    // TODO implement platform WebView for remote URLs
 }
