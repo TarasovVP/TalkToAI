@@ -37,6 +37,7 @@ import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.messages.GetMess
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.messages.GetMessagesUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.messages.InsertMessageUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.messages.InsertMessagesUseCase
+import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.messages.MoveMessagesToChatUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.remote.InsertRemoteUserUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.remote.SyncAiModelsConfigUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.remote.SyncRemoteSettingsUseCase
@@ -57,6 +58,7 @@ import com.vnteam.talktoai.presentation.viewmodels.settings.SettingsLoginViewMod
 import com.vnteam.talktoai.presentation.viewmodels.settings.SettingsPrivacyPolicyViewModel
 import com.vnteam.talktoai.presentation.viewmodels.settings.SettingsSignUpViewModel
 import com.vnteam.talktoai.presentation.viewmodels.settings.SettingsThemeViewModel
+import com.vnteam.talktoai.utils.NetworkState
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -120,6 +122,17 @@ val appModule = module {
 
     // messages
     single { DeleteMessagesUseCase(get(), get(), get(), get(), get()) }
+
+    single {
+        val networkState = get<NetworkState>()
+        MoveMessagesToChatUseCase(
+            get(),
+            get(),
+            get(),
+            get(),
+            isNetworkAvailable = { networkState.isNetworkAvailable() }
+        )
+    }
 
     single { GetMessagesFromChatUseCase(get()) }
 
