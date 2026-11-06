@@ -69,7 +69,7 @@ class MoveMessagesToChatUseCase(
     }
 
     companion object {
-        const val ERROR_TARGET_CHAT_NOT_FOUND = "move_messages_target_chat_not_found"
-        const val ERROR_REMOTE_MOVE_FAILED = "move_messages_remote_failed"
+        const val ERROR_TARGET_CHAT_NOT_FOUND = "Target chat not found"
+        const val ERROR_REMOTE_MOVE_FAILED = "Failed to move messages in the cloud"
     }
 }

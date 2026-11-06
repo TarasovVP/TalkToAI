@@ -29,6 +29,8 @@ import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.chats.UpdateChat
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.messages.DeleteMessagesUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.messages.GetMessagesFromChatUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.messages.InsertMessageUseCase
+import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.messages.MoveMessagesParams
+import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.messages.MoveMessagesToChatUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.settings.AiProviderUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.settings.AiTierUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.settings.GlobalContextUseCase
@@ -56,6 +58,7 @@ class ChatViewModel(
     private val insertChatUseCase: InsertChatUseCase,
     private val getChatWithIdUseCase: GetChatWithIdUseCase,
     private val deleteMessagesUseCase: DeleteMessagesUseCase,
+    private val moveMessagesToChatUseCase: MoveMessagesToChatUseCase,
     private val getMessagesFromChatUseCase: GetMessagesFromChatUseCase,
     private val insertMessageUseCase: InsertMessageUseCase,
     private val sendRequestUseCase: SendRequestUseCase,
@@ -96,6 +99,9 @@ class ChatViewModel(
 
     private val _modelFallback = MutableSharedFlow<Pair<String, String>>(extraBufferCapacity = 1)
     val modelFallback = _modelFallback.asSharedFlow()
+
+    private val _messagesMoved = MutableSharedFlow<Long>(extraBufferCapacity = 1)
+    val messagesMoved = _messagesMoved.asSharedFlow()
 
     init {
         launchWithErrorHandling {
@@ -452,6 +458,14 @@ class ChatViewModel(
     fun deleteMessages(messageIds: List<Long>) {
         launchWithResult {
             deleteMessagesUseCase.execute(messageIds)
+        }
+    }
+
+    fun moveMessages(messageIds: List<Long>, targetChatId: Long) {
+        launchWithResult {
+            moveMessagesToChatUseCase.execute(MoveMessagesParams(messageIds, targetChatId)).also {
+                if (it is Result.Success) _messagesMoved.tryEmit(targetChatId)
+            }
         }
     }
 
