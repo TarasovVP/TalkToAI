@@ -77,10 +77,12 @@ import com.vnteam.talktoai.ic_copy
 import com.vnteam.talktoai.ic_delete
 import com.vnteam.talktoai.ic_empty_check_box
 import com.vnteam.talktoai.ic_share
+import com.vnteam.talktoai.ic_transfer
 import com.vnteam.talktoai.isDefineSecondsLater
 import com.vnteam.talktoai.millsSecondsToDateTime
 import com.vnteam.talktoai.presentation.LocalScreenState
 import com.vnteam.talktoai.presentation.ui.components.ConfirmationDialog
+import com.vnteam.talktoai.presentation.ui.components.SelectChatDialog
 import com.vnteam.talktoai.presentation.ui.components.CreateChatDialog
 import com.vnteam.talktoai.presentation.ui.components.EmptyState
 import com.vnteam.talktoai.presentation.ui.components.TextFieldWithButton
@@ -123,6 +125,8 @@ fun ChatContent(chatId: Long) {
     val messageActionState: MutableState<String> =
         rememberSaveable { mutableStateOf(MessageAction.Cancel().value) }
     val showMessageActionDialog: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) }
+    val showSelectChatDialog: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) }
+    val chatsState = chatListViewModel.chatsList.collectAsState()
 
     val screenState = LocalScreenState.current
     val stringRes = LocalStringResources.current
@@ -132,6 +136,7 @@ fun ChatContent(chatId: Long) {
 
     LaunchedEffect(Unit) {
         viewModel.getAnimationResource()
+        chatListViewModel.getChats()
     }
 
     LaunchedEffect(chatId) {
@@ -214,7 +219,8 @@ fun ChatContent(chatId: Long) {
                 )
             }
 
-            MessageAction.Transfer().value -> showMessageActionDialog.value = true
+            MessageAction.Transfer().value -> showSelectChatDialog.value = true
+            MESSAGE_ACTION_IDLE -> Unit
             else -> {
                 resetMessageActionState(
                     messagesState,
@@ -279,6 +285,40 @@ fun ChatContent(chatId: Long) {
                 }
             }
         }
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.messagesMoved.collect {
+            resetMessageActionState(
+                messagesState,
+                messageActionState,
+                isMessageActionModeState,
+                showMessageActionDialog
+            )
+            showSelectChatDialog.value = false
+            screenState.value = screenState.value.copy(
+                appMessage = AppMessage(message = stringRes.MESSAGE_ACTION_TRANSFER)
+            )
+        }
+    }
+
+    SelectChatDialog(
+        title = stringRes.MESSAGE_TRANSFER_TITLE,
+        emptyText = stringRes.MESSAGE_TRANSFER_NO_CHATS,
+        chats = chatsState.value.orEmpty().filter { it.id != currentChatState.value?.id },
+        showDialog = showSelectChatDialog,
+        onDismiss = {
+            showSelectChatDialog.value = false
+            messageActionState.value = MESSAGE_ACTION_IDLE
+        },
+    ) { targetChat ->
+        val targetChatId = targetChat.id ?: return@SelectChatDialog
+        showSelectChatDialog.value = false
+        messageActionState.value = MESSAGE_ACTION_IDLE
+        viewModel.moveMessages(
+            messagesState.value?.filter { it.isCheckedToDelete.value }.orEmpty().map { it.id },
+            targetChatId
+        )
     }
 
     ConfirmationDialog(
@@ -354,6 +394,8 @@ private fun resetMessageActionState(
     isMessageActionModeState.value = false
     showMessageActionDialog.value = false
 }
+
+private const val MESSAGE_ACTION_IDLE = "idle"
 
 private data class FullScreenImage(val model: String, val isPreviewOnly: Boolean)
 
@@ -770,6 +812,12 @@ fun MessageActionField(
             Image(
                 painter = painterResource(Res.drawable.ic_copy),
                 contentDescription = stringRes.MESSAGE_COPY_BUTTON
+            )
+        }
+        IconButton(onClick = { messageActionState.value = MessageAction.Transfer().value }) {
+            Image(
+                painter = painterResource(Res.drawable.ic_transfer),
+                contentDescription = stringRes.MESSAGE_TRANSFER_BUTTON
             )
         }
         IconButton(onClick = { messageActionState.value = MessageAction.Delete().value }) {
