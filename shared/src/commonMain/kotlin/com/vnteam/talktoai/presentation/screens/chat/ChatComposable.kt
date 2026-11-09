@@ -324,7 +324,6 @@ fun ChatContent(chatId: Long) {
     ConfirmationDialog(
         title = when (messageActionState.value) {
             MessageAction.Delete().value -> stringRes.MESSAGE_DELETE_CONFIRMATION
-            MessageAction.Transfer().value -> stringRes.MESSAGE_TRANSFER_CONFIRMATION
             else -> String.EMPTY
         },
         showDialog = showMessageActionDialog
@@ -341,19 +340,6 @@ fun ChatContent(chatId: Long) {
                 )
                 screenState.value = screenState.value.copy(
                     appMessage = AppMessage(message = stringRes.MESSAGE_ACTION_DELETE)
-                )
-            }
-
-            MessageAction.Transfer().value -> {
-                //TODO
-                resetMessageActionState(
-                    messagesState,
-                    messageActionState,
-                    isMessageActionModeState,
-                    showMessageActionDialog
-                )
-                screenState.value = screenState.value.copy(
-                    appMessage = AppMessage(message = stringRes.MESSAGE_ACTION_TRANSFER)
                 )
             }
 
