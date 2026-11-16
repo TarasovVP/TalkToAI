@@ -3,8 +3,10 @@ package com.vnteam.talktoai
 import com.vnteam.talktoai.data.network.firestore.FirestoreDocument
 import com.vnteam.talktoai.data.network.firestore.firestoreInt
 import com.vnteam.talktoai.data.network.firestore.firestoreString
+import com.vnteam.talktoai.data.repositoryimpl.toChat
 import com.vnteam.talktoai.data.repositoryimpl.toFields
 import com.vnteam.talktoai.data.repositoryimpl.toMessage
+import com.vnteam.talktoai.domain.models.Chat
 import com.vnteam.talktoai.domain.models.Message
 import com.vnteam.talktoai.domain.models.MessageContent
 import kotlin.test.Test
@@ -13,6 +15,22 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 class RemoteStoreRepositoryImplTest {
+
+    @Test
+    fun chatAiProviderRoundTripsThroughToFieldsAndToChat() {
+        val original = Chat(id = 5L, name = "c", aiTier = "BALANCED", aiProvider = "ANTHROPIC")
+        val restored = FirestoreDocument(fields = original.toFields()).toChat()!!
+
+        assertEquals("ANTHROPIC", restored.aiProvider)
+        assertEquals("BALANCED", restored.aiTier)
+    }
+
+    @Test
+    fun chatWithoutAiProviderRestoresNull() {
+        val restored = FirestoreDocument(fields = Chat(id = 6L).toFields()).toChat()!!
+
+        assertNull(restored.aiProvider)
+    }
 
     @Test
     fun imageFieldsRoundTripThroughToFieldsAndToMessage() {

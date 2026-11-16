@@ -88,29 +88,6 @@ class RemoteStoreRepositoryImpl(
 
     // ---- Chat extensions ----
 
-    private fun Chat.toFields(): Map<String, FirestoreValue> = mapOf(
-        FIELD_ID to firestoreInt(id),
-        FIELD_NAME to firestoreString(name),
-        FIELD_UPDATED to firestoreInt(updated),
-        FIELD_LIST_ORDER to firestoreInt(listOrder),
-        FIELD_AI_TIER to firestoreString(aiTier),
-        FIELD_TEMPERATURE to firestoreDouble(temperature?.toDouble()),
-        FIELD_CONTEXT to firestoreString(context),
-    )
-
-    private fun FirestoreDocument.toChat(): Chat? {
-        val f = fields ?: return null
-        return Chat(
-            id = f[FIELD_ID]?.integerValue?.toLongOrNull(),
-            name = f[FIELD_NAME]?.stringValue,
-            updated = f[FIELD_UPDATED]?.integerValue?.toLongOrNull(),
-            listOrder = f[FIELD_LIST_ORDER]?.integerValue?.toLongOrNull(),
-            aiTier = f[FIELD_AI_TIER]?.stringValue,
-            temperature = f[FIELD_TEMPERATURE]?.doubleValue?.toFloat(),
-            context = f[FIELD_CONTEXT]?.stringValue,
-        )
-    }
-
     // ---- Repository methods ----
 
     override fun insertRemoteUser(remoteUser: RemoteUser): Flow<Unit> = flow {
@@ -392,6 +369,31 @@ class RemoteStoreRepositoryImpl(
         val ok = firestoreService.setDocument(userSettingsPath(uid), fields, token)
         if (ok) emit(Result.Success(Unit)) else emit(Result.Failure(ERROR_FIRESTORE_WRITE_FAILED))
     }
+}
+
+internal fun Chat.toFields(): Map<String, FirestoreValue> = mapOf(
+    FIELD_ID to firestoreInt(id),
+    FIELD_NAME to firestoreString(name),
+    FIELD_UPDATED to firestoreInt(updated),
+    FIELD_LIST_ORDER to firestoreInt(listOrder),
+    FIELD_AI_TIER to firestoreString(aiTier),
+    FIELD_AI_PROVIDER to firestoreString(aiProvider),
+    FIELD_TEMPERATURE to firestoreDouble(temperature?.toDouble()),
+    FIELD_CONTEXT to firestoreString(context),
+)
+
+internal fun FirestoreDocument.toChat(): Chat? {
+    val f = fields ?: return null
+    return Chat(
+        id = f[FIELD_ID]?.integerValue?.toLongOrNull(),
+        name = f[FIELD_NAME]?.stringValue,
+        updated = f[FIELD_UPDATED]?.integerValue?.toLongOrNull(),
+        listOrder = f[FIELD_LIST_ORDER]?.integerValue?.toLongOrNull(),
+        aiTier = f[FIELD_AI_TIER]?.stringValue,
+        aiProvider = f[FIELD_AI_PROVIDER]?.stringValue,
+        temperature = f[FIELD_TEMPERATURE]?.doubleValue?.toFloat(),
+        context = f[FIELD_CONTEXT]?.stringValue,
+    )
 }
 
 internal fun Message.toFields(): Map<String, FirestoreValue> {
