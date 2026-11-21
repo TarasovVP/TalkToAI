@@ -14,6 +14,8 @@ import okio.Path.Companion.toPath
 @Suppress("EXPECT_ACTUAL_CLASSIFIERS_ARE_IN_BETA_WARNING")
 actual class PreferencesFactory(private val context: Context) : Preferences {
 
+    private val cipher = SecureStringCipher()
+
     private val dataStore = PreferenceDataStoreFactory.createWithPath(
         produceFile = { context.filesDir.resolve(PREFERENCES_PB).absolutePath.toPath() }
     )
@@ -21,14 +23,14 @@ actual class PreferencesFactory(private val context: Context) : Preferences {
     actual override suspend fun putString(key: String, value: String) {
         val preferencesKey = stringPreferencesKey(key)
         dataStore.edit { preferences ->
-            preferences[preferencesKey] = value
+            preferences[preferencesKey] = cipher.encrypt(value)
         }
     }
 
     actual override fun getString(key: String): Flow<String?> {
         val preferencesKey = stringPreferencesKey(key)
         return dataStore.data.map { preferences ->
-            preferences[preferencesKey]
+            preferences[preferencesKey]?.let { cipher.decrypt(it) }
         }.distinctUntilChanged()
     }
 
