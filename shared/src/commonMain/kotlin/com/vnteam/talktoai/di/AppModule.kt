@@ -10,6 +10,7 @@ import com.vnteam.talktoai.data.mapperimpls.MessageDBMapperImpl
 import com.vnteam.talktoai.data.network.firestore.FirestoreHttpClient
 import com.vnteam.talktoai.data.network.firestore.FirestoreService
 import com.vnteam.talktoai.data.repositoryimpl.ChatRepositoryImpl
+import com.vnteam.talktoai.data.repositoryimpl.LocalSyncRepositoryImpl
 import com.vnteam.talktoai.data.repositoryimpl.MessageRepositoryImpl
 import com.vnteam.talktoai.data.repositoryimpl.RemoteStoreRepositoryImpl
 import com.vnteam.talktoai.domain.mappers.ChatDBMapper
@@ -17,6 +18,7 @@ import com.vnteam.talktoai.domain.mappers.ChatUIMapper
 import com.vnteam.talktoai.domain.mappers.MessageDBMapper
 import com.vnteam.talktoai.domain.mappers.MessageUIMapper
 import com.vnteam.talktoai.domain.repositories.ChatRepository
+import com.vnteam.talktoai.domain.repositories.LocalSyncRepository
 import com.vnteam.talktoai.domain.repositories.MessageRepository
 import com.vnteam.talktoai.domain.repositories.RemoteStoreRepository
 import com.vnteam.talktoai.presentation.mapperimpls.ChatUIMapperImpl
@@ -92,6 +94,8 @@ val appModule = module {
 
     single<MessageRepository> { MessageRepositoryImpl(get(), get()) }
 
+    single<LocalSyncRepository> { LocalSyncRepositoryImpl(get(), get(), get()) }
+
     single<ChatUIMapper> { ChatUIMapperImpl() }
 
     single<MessageUIMapper> { MessageUIMapperImpl() }
@@ -154,7 +158,7 @@ val appModule = module {
     single { SyncRemoteSettingsUseCase(get(), get()) }
     single { SyncAiModelsConfigUseCase(get(), get()) }
 
-    single { SyncRemoteUserUseCase(get(), get(), get(), get()) }
+    single { SyncRemoteUserUseCase(get(), get(), get(), get(), get()) }
 
     // ViewModels
     viewModel {

@@ -28,10 +28,18 @@ class DeleteMessagesUseCase(
             if (!networkState.isNetworkAvailable()) {
                 return Result.Failure(Constants.APP_NETWORK_UNAVAILABLE_REPEAT)
             }
-            remoteStoreRepository.deleteMessages(params.map { it.toString() }).firstOrNull()
+            when (val result = remoteStoreRepository.deleteMessages(params.map { it.toString() }).firstOrNull()) {
+                is Result.Success -> Unit
+                is Result.Failure -> return result
+                else -> return Result.Failure(ERROR_REMOTE_DELETE_FAILED)
+            }
         }
         messageRepository.deleteMessages(params)
         imageStorage.deleteAll(storageKeys)
         return Result.Success(Unit)
+    }
+
+    companion object {
+        const val ERROR_REMOTE_DELETE_FAILED = "Failed to delete messages in the cloud"
     }
 }

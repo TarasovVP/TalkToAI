@@ -9,6 +9,7 @@ import com.vnteam.talktoai.Constants.SETTINGS
 import com.vnteam.talktoai.Constants.USERS
 import com.vnteam.talktoai.data.ERROR_FIRESTORE_CONFIG_UNAVAILABLE
 import com.vnteam.talktoai.data.ERROR_FIRESTORE_DELETE_CHAT_FAILED
+import com.vnteam.talktoai.data.ERROR_FIRESTORE_DELETE_FAILED
 import com.vnteam.talktoai.data.ERROR_FIRESTORE_WRITE_FAILED
 import com.vnteam.talktoai.data.ERROR_NOT_AUTHENTICATED
 import com.vnteam.talktoai.data.network.Result
@@ -91,37 +92,35 @@ class RemoteStoreRepositoryImpl(
     // ---- Repository methods ----
 
     override fun insertRemoteUser(remoteUser: RemoteUser): Flow<Unit> = flow {
-        val token = idToken()
-        val uid = uid()
-        if (token.isEmpty() || uid.isEmpty()) return@flow
-        remoteUser.chats.forEach { chat ->
-            firestoreService.setDocument("${userChatsPath(uid)}/${chat.id}", chat.toFields(), token)
-        }
-        remoteUser.messages.forEach { message ->
-            firestoreService.setDocument(
-                "${userMessagesPath(uid)}/${message.id}",
-                message.toFields(),
-                token
-            )
-        }
-        emit(Unit)
+        if (writeRemoteUser(remoteUser)) emit(Unit)
     }
 
     override fun updateRemoteUser(remoteUser: RemoteUser): Flow<Unit> = flow {
+        if (writeRemoteUser(remoteUser)) emit(Unit)
+    }
+
+    private suspend fun writeRemoteUser(remoteUser: RemoteUser): Boolean {
         val token = idToken()
         val uid = uid()
-        if (token.isEmpty() || uid.isEmpty()) return@flow
+        if (token.isEmpty() || uid.isEmpty()) return false
+        var allWritten = true
         remoteUser.chats.forEach { chat ->
-            firestoreService.setDocument("${userChatsPath(uid)}/${chat.id}", chat.toFields(), token)
+            val ok = firestoreService.setDocument(
+                "${userChatsPath(uid)}/${chat.id}",
+                chat.toFields(),
+                token
+            )
+            if (!ok) allWritten = false
         }
         remoteUser.messages.forEach { message ->
-            firestoreService.setDocument(
+            val ok = firestoreService.setDocument(
                 "${userMessagesPath(uid)}/${message.id}",
                 message.toFields(),
                 token
             )
+            if (!ok) allWritten = false
         }
-        emit(Unit)
+        return allWritten
     }
 
     override fun getRemoteUser(): Flow<Result<RemoteUser>> = flow {
@@ -155,10 +154,16 @@ class RemoteStoreRepositoryImpl(
             emit(Result.Failure(ERROR_NOT_AUTHENTICATED))
             return@flow
         }
+        var allWritten = true
         chats.forEach { chat ->
-            firestoreService.setDocument("${userChatsPath(uid)}/${chat.id}", chat.toFields(), token)
+            val ok = firestoreService.setDocument(
+                "${userChatsPath(uid)}/${chat.id}",
+                chat.toFields(),
+                token
+            )
+            if (!ok) allWritten = false
         }
-        emit(Result.Success(Unit))
+        if (allWritten) emit(Result.Success(Unit)) else emit(Result.Failure(ERROR_FIRESTORE_WRITE_FAILED))
     }
 
     override fun deleteRemoteUser(): Flow<Result<Unit>> = flow {
@@ -173,22 +178,47 @@ class RemoteStoreRepositoryImpl(
             emit(chatsResult)
             return@flow
         }
-        (chatsResult as Result.Success).data.orEmpty().forEach { doc ->
-            doc.name?.substringAfterLast('/')?.let { id ->
-                firestoreService.deleteDocument("${userChatsPath(uid)}/$id", token)
-            }
-        }
         val messagesResult = firestoreService.listDocuments(userMessagesPath(uid), token)
         if (messagesResult is Result.Failure) {
             emit(messagesResult)
             return@flow
         }
-        (messagesResult as Result.Success).data.orEmpty().forEach { doc ->
-            doc.name?.substringAfterLast('/')?.let { id ->
-                firestoreService.deleteDocument("${userMessagesPath(uid)}/$id", token)
+        val chatIds = (chatsResult as Result.Success).data.orEmpty()
+            .mapNotNull { it.name?.substringAfterLast('/') }
+        val messageIds = (messagesResult as Result.Success).data.orEmpty()
+            .mapNotNull { it.name?.substringAfterLast('/') }
+        var allDeleted = true
+        chatIds.forEach { id ->
+            if (!firestoreService.deleteDocument("${userChatsPath(uid)}/$id", token)) {
+                allDeleted = false
             }
         }
-        emit(Result.Success(Unit))
+        messageIds.forEach { id ->
+            if (!firestoreService.deleteDocument("${userMessagesPath(uid)}/$id", token)) {
+                allDeleted = false
+            }
+        }
+        if (allDeleted) emit(Result.Success(Unit)) else emit(Result.Failure(ERROR_FIRESTORE_DELETE_FAILED))
+    }
+
+    private suspend fun deleteMessagesMatching(
+        uid: String,
+        query: FirestoreStructuredQuery,
+        token: String,
+    ): Result<Unit> {
+        val docs = when (val result = firestoreService.runQuery("$USERS/$uid", query, token)) {
+            is Result.Success -> result.data.orEmpty()
+            is Result.Failure -> return Result.Failure(result.errorMessage, result.statusCode)
+            else -> return Result.Failure(ERROR_FIRESTORE_DELETE_FAILED)
+        }
+        var allDeleted = true
+        docs.forEach { doc ->
+            val id = doc.name?.substringAfterLast('/') ?: return@forEach
+            if (!firestoreService.deleteDocument("${userMessagesPath(uid)}/$id", token)) {
+                allDeleted = false
+            }
+        }
+        return if (allDeleted) Result.Success(Unit) else Result.Failure(ERROR_FIRESTORE_DELETE_FAILED)
     }
 
     override fun addRemoteChatListener() = Unit
@@ -244,13 +274,7 @@ class RemoteStoreRepositoryImpl(
                 )
             )
         )
-        val msgDocs = firestoreService.runQuery("$USERS/$uid", query, token)
-        msgDocs.forEach { doc ->
-            doc.name?.substringAfterLast('/')?.let { id ->
-                firestoreService.deleteDocument("${userMessagesPath(uid)}/$id", token)
-            }
-        }
-        emit(Result.Success(Unit))
+        emit(deleteMessagesMatching(uid, query, token))
     }
 
     override fun insertMessage(message: Message): Flow<Result<Unit>> = flow {
@@ -275,10 +299,13 @@ class RemoteStoreRepositoryImpl(
             emit(Result.Failure(ERROR_NOT_AUTHENTICATED))
             return@flow
         }
+        var allDeleted = true
         messageIds.forEach { id ->
-            firestoreService.deleteDocument("${userMessagesPath(uid)}/$id", token)
+            if (!firestoreService.deleteDocument("${userMessagesPath(uid)}/$id", token)) {
+                allDeleted = false
+            }
         }
-        emit(Result.Success(Unit))
+        if (allDeleted) emit(Result.Success(Unit)) else emit(Result.Failure(ERROR_FIRESTORE_DELETE_FAILED))
     }
 
     override fun deleteMessagesByChatId(chatId: Long): Flow<Result<Unit>> = flow {
@@ -300,13 +327,7 @@ class RemoteStoreRepositoryImpl(
                 )
             )
         )
-        val docs = firestoreService.runQuery("$USERS/$uid", query, token)
-        docs.forEach { doc ->
-            doc.name?.substringAfterLast('/')?.let { id ->
-                firestoreService.deleteDocument("${userMessagesPath(uid)}/$id", token)
-            }
-        }
-        emit(Result.Success(Unit))
+        emit(deleteMessagesMatching(uid, query, token))
     }
 
     override fun setReviewVoted(): Flow<Unit> = flow {

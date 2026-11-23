@@ -7,6 +7,7 @@ import com.vnteam.talktoai.domain.models.Message
 import com.vnteam.talktoai.domain.models.MessageContent
 import com.vnteam.talktoai.domain.models.RemoteUser
 import com.vnteam.talktoai.domain.repositories.ChatRepository
+import com.vnteam.talktoai.domain.repositories.LocalSyncRepository
 import com.vnteam.talktoai.domain.repositories.MessageRepository
 import com.vnteam.talktoai.domain.repositories.PreferencesRepository
 import com.vnteam.talktoai.domain.repositories.RemoteStoreRepository
@@ -17,13 +18,13 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 
 private class FakeMessageRepo(private var messages: List<Message>) : MessageRepository {
-    var inserted: List<Message> = emptyList()
-    override suspend fun insertMessages(messages: List<Message>) {
-        inserted = messages
-    }
+    var cleared = false
+    override suspend fun insertMessages(messages: List<Message>) = TODO()
 
     override suspend fun insertMessage(message: Message) = TODO()
     override suspend fun getMessages(): Flow<List<Message>> = flowOf(messages)
@@ -34,16 +35,19 @@ private class FakeMessageRepo(private var messages: List<Message>) : MessageRepo
     override suspend fun deleteMessagesFromChat(chatId: Long) = TODO()
     override suspend fun updateMessages(messages: List<Message>) = TODO()
     override suspend fun clearMessages() {
-        messages = emptyList()
+        cleared = true
     }
 }
 
-private class FakeChatRepo : ChatRepository {
-    override suspend fun clearChats() {}
+private class FakeChatRepo(private val chats: List<Chat> = emptyList()) : ChatRepository {
+    var cleared = false
+    override suspend fun clearChats() {
+        cleared = true
+    }
     override suspend fun getChatById(chatId: String) = TODO()
     override suspend fun insertChats(chats: List<Chat>) {}
     override suspend fun insertChat(chat: Chat) = TODO()
-    override suspend fun getChats() = TODO()
+    override suspend fun getChats(): Flow<List<Chat>> = flowOf(chats)
     override suspend fun getLastUpdatedChat() = TODO()
     override suspend fun updateChat(chat: Chat) = TODO()
     override suspend fun deleteChat(chat: Chat) = TODO()
@@ -56,7 +60,11 @@ private class FakeRemoteStore(private val remoteUser: RemoteUser) : RemoteStoreR
         flowOf(Result.Success(emptyMap()))
 
     override fun insertRemoteUser(remoteUser: RemoteUser) = TODO()
-    override fun updateRemoteUser(remoteUser: RemoteUser) = TODO()
+    var pushed: RemoteUser? = null
+    override fun updateRemoteUser(remoteUser: RemoteUser): Flow<Unit> {
+        pushed = remoteUser
+        return flowOf(Unit)
+    }
     override fun deleteRemoteUser() = TODO()
     override fun updateRemoteChats(chats: List<Chat>) = TODO()
     override fun addRemoteChatListener() = TODO()
@@ -73,6 +81,15 @@ private class FakeRemoteStore(private val remoteUser: RemoteUser) : RemoteStoreR
     override fun getPrivacyPolicy(appLang: String) = TODO()
     override fun getAiModelsConfig(): Flow<Result<RawAiModelsConfig>> = TODO()
     override fun setRemoteSettings(settings: Map<String, String?>) = TODO()
+}
+
+private class FakeLocalSync : LocalSyncRepository {
+    var chats: List<Chat>? = null
+    var messages: List<Message>? = null
+    override suspend fun upsertAll(chats: List<Chat>, messages: List<Message>) {
+        this.chats = chats
+        this.messages = messages
+    }
 }
 
 private class FakeSyncPreferences : PreferencesRepository {
@@ -106,29 +123,105 @@ private class FakeSyncPreferences : PreferencesRepository {
 
 class SyncRemoteUserUseCaseTest {
 
-    @Test
-    fun executePassesRemoteMessagesStraightToInsertMessagesWithNoMerging() = runTest {
-        val localImage = MessageContent.Image(mimeType = "image/png", storageKey = "key.png")
-        val localMessages = listOf(
-            Message(id = 1L, chatId = 10L, content = listOf(MessageContent.Text("hi"), localImage)),
-        )
-        val remoteMessages = arrayListOf(
-            Message(id = 1L, chatId = 10L, content = listOf(MessageContent.Text("hi"))),
-        )
+    private fun build(
+        remote: RemoteUser,
+        localChats: List<Chat> = emptyList(),
+        localMessages: List<Message> = emptyList(),
+    ): Fixture {
+        val remoteStore = FakeRemoteStore(remote)
+        val chatRepo = FakeChatRepo(localChats)
         val messageRepo = FakeMessageRepo(localMessages)
+        val localSync = FakeLocalSync()
         val useCase = SyncRemoteUserUseCase(
-            remoteStoreRepository = FakeRemoteStore(RemoteUser(messages = remoteMessages)),
-            chatRepository = FakeChatRepo(),
+            remoteStoreRepository = remoteStore,
+            chatRepository = chatRepo,
             messageRepository = messageRepo,
+            localSyncRepository = localSync,
             syncRemoteSettingsUseCase = SyncRemoteSettingsUseCase(
                 FakeRemoteStore(RemoteUser()),
                 FakeSyncPreferences(),
             ),
         )
+        return Fixture(useCase, remoteStore, chatRepo, messageRepo, localSync)
+    }
 
-        val result = useCase.execute()
+    private class Fixture(
+        val useCase: SyncRemoteUserUseCase,
+        val remoteStore: FakeRemoteStore,
+        val chatRepo: FakeChatRepo,
+        val messageRepo: FakeMessageRepo,
+        val localSync: FakeLocalSync,
+    )
+
+    private fun text(id: Long, updatedAt: Long?, body: String = "t") =
+        Message(id = id, chatId = 10L, updatedAt = updatedAt, content = listOf(MessageContent.Text(body)))
+
+    @Test
+    fun syncNeverClearsLocalData() = runTest {
+        val f = build(RemoteUser(messages = arrayListOf(text(1L, 5L))), localMessages = listOf(text(2L, 1L)))
+
+        f.useCase.execute()
+
+        assertFalse(f.messageRepo.cleared)
+        assertFalse(f.chatRepo.cleared)
+    }
+
+    @Test
+    fun newerRemoteMessageIsStoredAndOlderRemoteIsSkipped() = runTest {
+        val newerRemote = text(1L, 20L, "remote")
+        val olderRemote = text(2L, 5L, "remote")
+        val f = build(
+            RemoteUser(messages = arrayListOf(newerRemote, olderRemote)),
+            localMessages = listOf(text(1L, 10L, "local"), text(2L, 10L, "local")),
+        )
+
+        val result = f.useCase.execute()
 
         assertIs<Result.Success<RemoteUser>>(result)
-        assertEquals(remoteMessages, messageRepo.inserted)
+        assertEquals(listOf(newerRemote), f.localSync.messages)
+    }
+
+    @Test
+    fun tiedTimestampKeepsLocalMessage() = runTest {
+        val f = build(
+            RemoteUser(messages = arrayListOf(text(1L, 10L, "remote"))),
+            localMessages = listOf(text(1L, 10L, "local")),
+        )
+
+        f.useCase.execute()
+
+        assertEquals(emptyList<Message>(), f.localSync.messages)
+        assertNull(f.remoteStore.pushed)
+    }
+
+    @Test
+    fun localOnlyAndLocallyNewerItemsArePushedToRemote() = runTest {
+        val localOnly = text(3L, 1L)
+        val localNewer = text(1L, 30L, "local")
+        val f = build(
+            RemoteUser(messages = arrayListOf(text(1L, 10L, "remote"))),
+            localMessages = listOf(localNewer, localOnly),
+        )
+
+        f.useCase.execute()
+
+        assertEquals(listOf(localNewer, localOnly), f.remoteStore.pushed?.messages?.toList())
+    }
+
+    @Test
+    fun chatsAreMergedByUpdatedTimestamp() = runTest {
+        val remoteNewer = Chat(id = 1L, name = "remote", updated = 50L)
+        val localNewer = Chat(id = 2L, name = "local", updated = 50L)
+        val f = build(
+            RemoteUser(
+                chats = arrayListOf(remoteNewer, Chat(id = 2L, name = "remote", updated = 10L))
+            ),
+            localChats = listOf(Chat(id = 1L, name = "local", updated = 10L), localNewer),
+        )
+
+        f.useCase.execute()
+
+        assertEquals(listOf(remoteNewer), f.localSync.chats)
+        assertEquals(listOf(localNewer), f.remoteStore.pushed?.chats?.toList())
     }
 }

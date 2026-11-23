@@ -11,7 +11,16 @@ import io.ktor.client.request.patch
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.CancellationException
 import secrets.Secrets
+
+private inline fun <T> runCatchingCancellable(block: () -> T): kotlin.Result<T> = try {
+    kotlin.Result.success(block())
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Throwable) {
+    kotlin.Result.failure(e)
+}
 
 class FirestoreService(private val client: FirestoreHttpClient) {
 
@@ -22,7 +31,7 @@ class FirestoreService(private val client: FirestoreHttpClient) {
         path: String,
         fields: Map<String, FirestoreValue>,
         idToken: String,
-    ): Boolean = runCatching {
+    ): Boolean = runCatchingCancellable {
         val response = client.httpClient.patch("$base/$path") {
             header(
                 NetworkConstants.OPENAI_AUTHORIZATION_HEADER,
@@ -36,7 +45,7 @@ class FirestoreService(private val client: FirestoreHttpClient) {
         } else true
     }.getOrElse { false }
 
-    suspend fun deleteDocument(path: String, idToken: String): Boolean = runCatching {
+    suspend fun deleteDocument(path: String, idToken: String): Boolean = runCatchingCancellable {
         val response = client.httpClient.delete("$base/$path") {
             header(
                 NetworkConstants.OPENAI_AUTHORIZATION_HEADER,
@@ -54,7 +63,7 @@ class FirestoreService(private val client: FirestoreHttpClient) {
         collectionPath: String,
         idToken: String,
     ): Result<List<FirestoreDocument>> =
-        runCatching {
+        runCatchingCancellable {
             val response = client.httpClient.get("$base/$collectionPath") {
                 header(
                     NetworkConstants.OPENAI_AUTHORIZATION_HEADER,
@@ -76,7 +85,7 @@ class FirestoreService(private val client: FirestoreHttpClient) {
         parentPath: String,
         query: FirestoreStructuredQuery,
         idToken: String,
-    ): List<FirestoreDocument> = runCatching {
+    ): Result<List<FirestoreDocument>> = runCatchingCancellable {
         val response = client.httpClient.post("$base/$parentPath:runQuery") {
             header(
                 NetworkConstants.OPENAI_AUTHORIZATION_HEADER,
@@ -85,15 +94,19 @@ class FirestoreService(private val client: FirestoreHttpClient) {
             setBody(query)
         }
         if (response.status.isSuccess()) {
-            response.body<List<FirestoreQueryResult>>()
-                .mapNotNull { it.document }
+            Result.Success(
+                response.body<List<FirestoreQueryResult>>().mapNotNull { it.document }
+            )
         } else {
             if (response.status.value in 401..403) AuthEventBus.emitUnauthorized()
-            emptyList()
+            Result.Failure(
+                "Firestore error ${response.status.value}",
+                statusCode = response.status.value
+            )
         }
-    }.getOrDefault(emptyList())
+    }.getOrElse { Result.Failure(it.message ?: "Unknown error") }
 
-    suspend fun getDocument(path: String, idToken: String): FirestoreDocument? = runCatching {
+    suspend fun getDocument(path: String, idToken: String): FirestoreDocument? = runCatchingCancellable {
         val response = client.httpClient.get("$base/$path") {
             if (idToken.isNotBlank()) {
                 header(

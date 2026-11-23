@@ -34,7 +34,11 @@ class DeleteChatUseCase(
             if (!networkState.isNetworkAvailable()) {
                 return Result.Failure(Constants.APP_NETWORK_UNAVAILABLE_REPEAT)
             }
-            remoteStoreRepository.deleteMessagesByChatId(chatId).firstOrNull()
+            when (val result = remoteStoreRepository.deleteMessagesByChatId(chatId).firstOrNull()) {
+                is Result.Success -> Unit
+                is Result.Failure -> return result
+                else -> return Result.Failure("Firestore delete messages failed")
+            }
             when (val result = remoteStoreRepository.deleteChat(params).firstOrNull()) {
                 is Result.Failure -> return result
                 is Result.Success -> Unit
