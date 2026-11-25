@@ -9,7 +9,6 @@ import com.vnteam.talktoai.domain.repositories.ChatRepository
 import com.vnteam.talktoai.domain.repositories.PreferencesRepository
 import com.vnteam.talktoai.domain.repositories.RemoteStoreRepository
 import com.vnteam.talktoai.domain.usecase.UseCase
-import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.authorisation.TokenRefreshManager
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.settings.AiTierUseCase
 import com.vnteam.talktoai.utils.NetworkState
 import kotlinx.coroutines.flow.firstOrNull
@@ -20,7 +19,6 @@ class InsertChatUseCase(
     private val chatRepository: ChatRepository,
     private val remoteStoreRepository: RemoteStoreRepository,
     private val aiTierUseCase: AiTierUseCase,
-    private val tokenRefreshManager: TokenRefreshManager,
 ) : UseCase<Chat, Result<Chat>> {
 
     override suspend fun execute(params: Chat): Result<Chat> {
@@ -29,12 +27,7 @@ class InsertChatUseCase(
         val userAuth = preferencesRepository.getUserEmail().firstOrNull()
         val authState = userAuth.getUserAuth()
         if (authState.isAuthorisedUser() && networkState.isNetworkAvailable()) {
-            val result = remoteStoreRepository.insertChat(chat).firstOrNull()
-            if (result is Result.Failure) {
-                runCatching { tokenRefreshManager.tryRefreshToken() }
-                    .getOrNull()
-                    ?.let { remoteStoreRepository.insertChat(chat).firstOrNull() }
-            }
+            remoteStoreRepository.insertChat(chat).firstOrNull()
         }
         return Result.Success(chat)
     }

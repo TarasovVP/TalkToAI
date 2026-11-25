@@ -84,7 +84,11 @@ val appModule = module {
     single<MessageDBMapper> { MessageDBMapperImpl() }
 
     // Firestore
-    single { FirestoreHttpClient(get(named("authJson"))) }
+    single {
+        FirestoreHttpClient(get(named("authJson"))) { staleIdToken ->
+            get<TokenRefreshManager>().tryRefreshToken(staleIdToken)
+        }
+    }
     single { FirestoreService(get()) }
 
     // Repositories
@@ -118,7 +122,7 @@ val appModule = module {
 
     single { InsertChatsUseCase(get()) }
 
-    single { InsertChatUseCase(get(), get(), get(), get(), get(), get()) }
+    single { InsertChatUseCase(get(), get(), get(), get(), get()) }
 
     single { UpdateChatsUseCase(get(), get(), get(), get()) }
 
@@ -144,11 +148,11 @@ val appModule = module {
 
     single { InsertMessagesUseCase(get()) }
 
-    single { InsertMessageUseCase(get(), get(), get(), get(), get()) }
+    single { InsertMessageUseCase(get(), get(), get(), get()) }
 
     // auth
     single { ExchangeAndStoreTokenUseCase(get(), get()) }
-    single { TokenRefreshManager(get(), get()) }
+    single { TokenRefreshManager(get(), get(), get()) }
 
     // remote
     single { InsertRemoteUserUseCase(get()) }
