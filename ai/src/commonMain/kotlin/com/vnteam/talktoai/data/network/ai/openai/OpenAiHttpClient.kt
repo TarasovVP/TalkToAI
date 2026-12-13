@@ -1,6 +1,8 @@
 package com.vnteam.talktoai.data.network.ai.openai
 
-import com.vnteam.talktoai.data.network.NetworkConstants
+import com.vnteam.talktoai.data.network.ai.AiAuthTokenProvider
+import com.vnteam.talktoai.data.network.ai.aiProxyUrl
+import com.vnteam.talktoai.data.network.ai.installAiProxyAuth
 import com.vnteam.talktoai.data.network.ai.isDebug
 import com.vnteam.talktoai.data.network.ai.platformLogger
 import io.ktor.client.HttpClient
@@ -8,31 +10,29 @@ import io.ktor.client.plugins.DefaultRequest
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logging
-import io.ktor.client.request.header
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
-import secrets.Secrets
 
-class OpenAiHttpClient(json: Json) {
+class OpenAiHttpClient(json: Json, tokenProvider: AiAuthTokenProvider) {
     internal val httpClient = HttpClient {
         install(ContentNegotiation) {
             json(json)
         }
         install(DefaultRequest) {
-            url(Secrets.OPENAI_BASE_URL)
+            url(aiProxyUrl(PROXY_PATH))
             contentType(ContentType.Application.Json)
-            header(
-                NetworkConstants.OPENAI_AUTHORIZATION_HEADER,
-                "${NetworkConstants.BEARER_PREFIX}${Secrets.OPENAI_API_KEY}"
-            )
-            header(NetworkConstants.OPENAI_ORGANIZATION_HEADER, Secrets.ORGANIZATION_ID)
-            header(NetworkConstants.OPENAI_PROJECT_HEADER, Secrets.PROJECT_ID)
         }
         install(Logging) {
             logger = platformLogger()
             level = if (isDebug) LogLevel.ALL else LogLevel.NONE
+            sanitizeHeader { header -> header == HttpHeaders.Authorization }
         }
+    }.also { it.installAiProxyAuth(tokenProvider) }
+
+    private companion object {
+        const val PROXY_PATH = "openai"
     }
 }

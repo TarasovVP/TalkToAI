@@ -10,6 +10,8 @@ import com.vnteam.talktoai.data.mapperimpls.MessageDBMapperImpl
 import com.vnteam.talktoai.data.network.firestore.FirestoreHttpClient
 import com.vnteam.talktoai.data.network.firestore.FirestoreService
 import com.vnteam.talktoai.data.repositoryimpl.ChatRepositoryImpl
+import com.vnteam.talktoai.data.network.AiAuthTokenProviderImpl
+import com.vnteam.talktoai.data.network.ai.AiAuthTokenProvider
 import com.vnteam.talktoai.data.repositoryimpl.LocalSyncRepositoryImpl
 import com.vnteam.talktoai.data.repositoryimpl.MessageRepositoryImpl
 import com.vnteam.talktoai.data.repositoryimpl.RemoteStoreRepositoryImpl
@@ -153,6 +155,7 @@ val appModule = module {
     // auth
     single { ExchangeAndStoreTokenUseCase(get(), get()) }
     single { TokenRefreshManager(get(), get(), get()) }
+    single<AiAuthTokenProvider> { AiAuthTokenProviderImpl(get(), get()) }
 
     // remote
     single { InsertRemoteUserUseCase(get()) }

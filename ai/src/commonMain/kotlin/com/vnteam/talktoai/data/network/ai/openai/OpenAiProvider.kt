@@ -28,7 +28,7 @@ class OpenAiProvider(private val service: OpenAiService) : AiProvider {
     ): Flow<Result<AiTextResponse>> = flow {
         val request = messages.toOpenAiRequest(model, temperature, maxOutputTokens)
         try {
-            service.sendRequest(request, apiKey) { response ->
+            service.sendRequest(request) { response ->
                 if (response.status.value !in 200..299) {
                     emit(Result.Failure(response.bodyAsText(), response.status.value))
                     return@sendRequest

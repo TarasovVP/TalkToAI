@@ -144,11 +144,7 @@ Secrets are read by the KMP Secrets plugin (applied in the `network` module) fro
 
 | Key                    | Purpose                                              |
 |------------------------|------------------------------------------------------|
-| `OPENAI_BASE_URL`      | Base URL of the OpenAI-compatible API                |
-| `OPENAI_API_KEY`       | OpenAI API key                                       |
-| `ANTHROPIC_API_KEY`    | Anthropic API key                                    |
-| `ORGANIZATION_ID`      | OpenAI organization ID (if required)                 |
-| `PROJECT_ID`           | OpenAI project ID (if required)                      |
+| `AI_PROXY_BASE_URL`    | Base URL of the AI proxy (`/openai/...`, `/anthropic/...`) |
 | `AUTH_BASE_URL`        | Firebase Auth (Identity Toolkit) base URL            |
 | `AUTH_API_KEY`         | Firebase Web API key                                 |
 | `ANDROID_CLIENT_ID`    | Google Sign-In client ID                             |
@@ -157,7 +153,16 @@ Secrets are read by the KMP Secrets plugin (applied in the `network` module) fro
 
 ### Security
 
-This project calls AI providers directly from client applications, so API keys are included in the compiled artifacts and can be extracted. The KMP Secrets plugin prevents accidental commits of generated values; it does not encrypt or protect credentials at runtime. For production use, route AI requests through a backend and keep provider keys on the server.
+The app never holds AI provider keys. Requests go to the AI proxy at `AI_PROXY_BASE_URL` with the user's Firebase ID token in the `Authorization` header. The proxy verifies the token, applies a per-user rate limit and forwards the request with the provider key, which is stored only as a server-side secret. A reference Firebase Function lives in `backend/ai-proxy`:
+
+```
+cd backend/ai-proxy
+firebase functions:secrets:set OPENAI_API_KEY
+firebase functions:secrets:set ANTHROPIC_API_KEY
+firebase deploy --only functions:aiProxy
+```
+
+Remove `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `ORGANIZATION_ID`, `PROJECT_ID` and `OPENAI_BASE_URL` from `network/local.properties` so they are not generated into the `Secrets` object, and rotate any key that was ever shipped in a build.
 
 ### Android release signing
 

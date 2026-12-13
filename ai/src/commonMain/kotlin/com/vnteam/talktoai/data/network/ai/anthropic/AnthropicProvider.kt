@@ -28,7 +28,7 @@ class AnthropicProvider(private val service: AnthropicService) : AiProvider {
     ): Flow<Result<AiTextResponse>> = flow {
         val request = messages.toAnthropicRequest(model, temperature, maxOutputTokens)
         try {
-            service.sendMessage(request, apiKey) { response ->
+            service.sendMessage(request) { response ->
                 if (response.status.value !in 200..299) {
                     emit(Result.Failure(response.bodyAsText(), response.status.value))
                     return@sendMessage

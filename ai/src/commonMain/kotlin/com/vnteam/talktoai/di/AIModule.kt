@@ -22,11 +22,11 @@ val aiModule = module {
         }
     }
 
-    single { OpenAiHttpClient(get(named("aiJson"))) }
+    single { OpenAiHttpClient(get(named("aiJson")), get()) }
     single { OpenAiService(get()) }
     single { OpenAiProvider(get()) }
 
-    single { AnthropicHttpClient(get(named("aiJson"))) }
+    single { AnthropicHttpClient(get(named("aiJson")), get()) }
     single { AnthropicService(get()) }
     single { AnthropicProvider(get()) }
 
