@@ -9,8 +9,7 @@ import com.vnteam.talktoai.data.network.onSuccess
 import com.vnteam.talktoai.domain.enums.AiProviderType
 import com.vnteam.talktoai.presentation.ui.NavigationScreen
 import com.vnteam.talktoai.presentation.uimodels.screen.ScreenState
-import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.authorisation.TokenRefreshManager
-import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.authorisation.TokenRefreshNetworkException
+import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.authorisation.UnauthorizedSessionHandler
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.remote.SyncAiModelsConfigUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.remote.SyncRemoteSettingsUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.remote.SyncRemoteUserUseCase
@@ -19,7 +18,6 @@ import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.settings.IdToken
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.settings.LanguageUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.settings.OnboardingUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.settings.ThemeUseCase
-import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.settings.UidUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.settings.UserEmailUseCase
 import com.vnteam.talktoai.presentation.viewmodels.BaseViewModel
 import com.vnteam.talktoai.utils.AnimationUtils
@@ -38,10 +36,9 @@ class AppViewModel(
     private val userEmailUseCase: UserEmailUseCase,
     private val onboardingUseCase: OnboardingUseCase,
     val animationUtils: AnimationUtils,
-    private val uidUseCase: UidUseCase,
     private val syncRemoteSettingsUseCase: SyncRemoteSettingsUseCase,
     private val syncRemoteUserUseCase: SyncRemoteUserUseCase,
-    private val tokenRefreshManager: TokenRefreshManager,
+    private val unauthorizedSessionHandler: UnauthorizedSessionHandler,
     private val aiProviderUseCase: AiProviderUseCase,
     private val syncAiModelsConfigUseCase: SyncAiModelsConfigUseCase,
 ) : BaseViewModel() {
@@ -164,21 +161,8 @@ class AppViewModel(
     private fun observeUnauthorizedEvents() {
         launchWithErrorHandling {
             AuthEventBus.unauthorizedEvent.collect {
-                try {
-                    val newIdToken = tokenRefreshManager.tryRefreshToken()
-                    if (!newIdToken.isNullOrEmpty()) {
-                        idTokenUseCase.set(newIdToken)
-                        syncRemoteSettingsUseCase.execute()
-                        syncRemoteUserUseCase.execute()
-                        return@collect
-                    }
-                    idTokenUseCase.set(String.EMPTY)
-                    userEmailUseCase.set(String.EMPTY)
-                    uidUseCase.set(String.EMPTY)
-                    unauthorizedRoute.value = NavigationScreen.LOGIN_SCREEN
-                } catch (_: TokenRefreshNetworkException) {
-                    // Transient network error — don't force logout; will retry on next unauthorized event
-                } catch (_: Exception) {
+                val outcome = unauthorizedSessionHandler.handle()
+                if (outcome == UnauthorizedSessionHandler.Outcome.SESSION_ENDED) {
                     unauthorizedRoute.value = NavigationScreen.LOGIN_SCREEN
                 }
             }

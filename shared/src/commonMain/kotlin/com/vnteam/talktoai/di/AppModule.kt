@@ -28,6 +28,12 @@ import com.vnteam.talktoai.presentation.mapperimpls.MessageUIMapperImpl
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.ai.SendRequestUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.authorisation.ExchangeAndStoreTokenUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.authorisation.TokenRefreshManager
+import kotlin.time.Clock
+import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.settings.RefreshTokenUseCase
+import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.settings.UserEmailUseCase
+import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.settings.IdTokenUseCase
+import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.authorisation.UnauthorizedSessionHandler
+import com.vnteam.talktoai.CommonExtensions.EMPTY
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.chats.ClearLocalDataUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.chats.DeleteChatUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.chats.GetChatWithIdUseCase
@@ -155,6 +161,27 @@ val appModule = module {
     // auth
     single { ExchangeAndStoreTokenUseCase(get(), get()) }
     single { TokenRefreshManager(get(), get(), get()) }
+    single {
+        val tokenRefreshManager = get<TokenRefreshManager>()
+        val idTokenUseCase = get<IdTokenUseCase>()
+        val userEmailUseCase = get<UserEmailUseCase>()
+        val refreshTokenUseCase = get<RefreshTokenUseCase>()
+        val syncRemoteSettingsUseCase = get<SyncRemoteSettingsUseCase>()
+        val syncRemoteUserUseCase = get<SyncRemoteUserUseCase>()
+        UnauthorizedSessionHandler(
+            refreshToken = { tokenRefreshManager.tryRefreshToken() },
+            resyncSession = {
+                syncRemoteSettingsUseCase.execute()
+                syncRemoteUserUseCase.execute()
+            },
+            endSession = {
+                idTokenUseCase.set(String.EMPTY)
+                userEmailUseCase.set(String.EMPTY)
+                refreshTokenUseCase.set(String.EMPTY)
+            },
+            now = { Clock.System.now().toEpochMilliseconds() }
+        )
+    }
     single<AiAuthTokenProvider> { AiAuthTokenProviderImpl(get(), get()) }
 
     // remote
@@ -170,7 +197,6 @@ val appModule = module {
     // ViewModels
     viewModel {
         AppViewModel(
-            get(),
             get(),
             get(),
             get(),
