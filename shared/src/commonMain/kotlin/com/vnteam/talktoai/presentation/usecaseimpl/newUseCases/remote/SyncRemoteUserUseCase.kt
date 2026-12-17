@@ -3,6 +3,7 @@ package com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.remote
 import com.vnteam.talktoai.data.network.Result
 import com.vnteam.talktoai.domain.models.Chat
 import com.vnteam.talktoai.domain.models.Message
+import com.vnteam.talktoai.domain.models.isNewerThan
 import com.vnteam.talktoai.domain.models.RemoteUser
 import com.vnteam.talktoai.domain.repositories.ChatRepository
 import com.vnteam.talktoai.domain.repositories.LocalSyncRepository
@@ -36,7 +37,7 @@ class SyncRemoteUserUseCase(
                 }
                 val messagesToStore = remoteUser.messages.filter { remote ->
                     val local = localMessagesById[remote.id]
-                    local == null || remote.version() > local.version()
+                    local == null || remote.isNewerThan(local)
                 }
                 localSyncRepository.upsertAll(chatsToStore, messagesToStore)
 
@@ -46,7 +47,7 @@ class SyncRemoteUserUseCase(
                 }
                 val messagesToPush = localMessages.filter { local ->
                     val remote = remoteMessagesById[local.id]
-                    remote == null || local.version() > remote.version()
+                    remote == null || local.isNewerThan(remote)
                 }
                 if (chatsToPush.isNotEmpty() || messagesToPush.isNotEmpty()) {
                     remoteStoreRepository.updateRemoteUser(
@@ -67,6 +68,4 @@ class SyncRemoteUserUseCase(
     }
 
     private fun Chat.version(): Long = updated ?: 0L
-
-    private fun Message.version(): Long = updatedAt ?: 0L
 }

@@ -2,7 +2,9 @@ package com.vnteam.talktoai
 
 import com.vnteam.talktoai.data.network.Result
 import com.vnteam.talktoai.domain.aimodels.RawAiModelsConfig
+import com.vnteam.talktoai.domain.enums.MessageStatus
 import com.vnteam.talktoai.domain.models.Chat
+import com.vnteam.talktoai.domain.models.touched
 import com.vnteam.talktoai.domain.models.Message
 import com.vnteam.talktoai.domain.models.MessageContent
 import com.vnteam.talktoai.domain.models.RemoteUser
@@ -223,5 +225,62 @@ class SyncRemoteUserUseCaseTest {
 
         assertEquals(listOf(remoteNewer), f.localSync.chats)
         assertEquals(listOf(localNewer), f.remoteStore.pushed?.chats?.toList())
+    }
+
+    private fun withStatus(id: Long, updatedAt: Long, status: MessageStatus, body: String) =
+        Message(
+            id = id,
+            chatId = 10L,
+            updatedAt = updatedAt,
+            status = status,
+            content = listOf(MessageContent.Text(body))
+        )
+
+    @Test
+    fun completedLocalMessageReplacesStaleRequestingRemoteAtSameTimestamp() = runTest {
+        val local = withStatus(1L, 10L, MessageStatus.SUCCESS, "answer")
+        val f = build(
+            RemoteUser(messages = arrayListOf(withStatus(1L, 10L, MessageStatus.REQUESTING, ""))),
+            localMessages = listOf(local),
+        )
+
+        f.useCase.execute()
+
+        assertEquals(emptyList<Message>(), f.localSync.messages)
+        assertEquals(listOf(local), f.remoteStore.pushed?.messages?.toList())
+    }
+
+    @Test
+    fun completedRemoteMessageReplacesLocalRequestingAtSameTimestamp() = runTest {
+        val remote = withStatus(1L, 10L, MessageStatus.SUCCESS, "answer")
+        val f = build(
+            RemoteUser(messages = arrayListOf(remote)),
+            localMessages = listOf(withStatus(1L, 10L, MessageStatus.REQUESTING, "")),
+        )
+
+        f.useCase.execute()
+
+        assertEquals(listOf(remote), f.localSync.messages)
+        assertNull(f.remoteStore.pushed)
+    }
+
+    @Test
+    fun touchedChatAlwaysAdvancesVersion() {
+        val chat = Chat(id = 1L, updated = 100L)
+        assertEquals(200L, chat.touched(200L).updated)
+        assertEquals(101L, chat.touched(100L).updated)
+        assertEquals(101L, chat.touched(50L).updated)
+        assertEquals(5L, Chat(id = 1L).touched(5L).updated)
+    }
+
+    @Test
+    fun chatEditedOnOtherDeviceWinsMerge() = runTest {
+        val local = Chat(id = 1L, name = "old", updated = 100L)
+        val remote = Chat(id = 1L, name = "new", updated = 100L).touched(100L)
+        val f = build(RemoteUser(chats = arrayListOf(remote)), localChats = listOf(local))
+
+        f.useCase.execute()
+
+        assertEquals(listOf(remote), f.localSync.chats)
     }
 }
