@@ -16,3 +16,6 @@ fun Message.isNewerThan(other: Message): Boolean {
     val theirs = other.updatedAt ?: 0L
     return own > theirs || (own == theirs && completenessRank() > other.completenessRank())
 }
+
+fun Message.withAssignedId(fallbackId: Long): Message =
+    if (id == null) copy(id = fallbackId) else this

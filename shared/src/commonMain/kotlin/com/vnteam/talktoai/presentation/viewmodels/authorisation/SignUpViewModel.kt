@@ -93,6 +93,7 @@ class SignUpViewModel(
             )
             insertMessageUseCase.execute(
                 Message(
+                    id = chatId + 1,
                     chatId = chatId,
                     author = Constants.MESSAGE_ROLE_CHAT_GPT,
                     content = listOf(MessageContent.Text(welcomeMessage)),

@@ -10,6 +10,7 @@ import com.vnteam.talktoai.Constants.USERS
 import com.vnteam.talktoai.data.ERROR_FIRESTORE_CONFIG_UNAVAILABLE
 import com.vnteam.talktoai.data.ERROR_FIRESTORE_DELETE_CHAT_FAILED
 import com.vnteam.talktoai.data.ERROR_FIRESTORE_DELETE_FAILED
+import com.vnteam.talktoai.data.ERROR_INVALID_DOCUMENT_ID
 import com.vnteam.talktoai.data.ERROR_FIRESTORE_WRITE_FAILED
 import com.vnteam.talktoai.data.ERROR_NOT_AUTHENTICATED
 import com.vnteam.talktoai.data.network.Result
@@ -105,6 +106,10 @@ class RemoteStoreRepositoryImpl(
         if (token.isEmpty() || uid.isEmpty()) return false
         var allWritten = true
         remoteUser.chats.forEach { chat ->
+            if (chat.id == null) {
+                allWritten = false
+                return@forEach
+            }
             val ok = firestoreService.setDocument(
                 "${userChatsPath(uid)}/${chat.id}",
                 chat.toFields(),
@@ -113,6 +118,10 @@ class RemoteStoreRepositoryImpl(
             if (!ok) allWritten = false
         }
         remoteUser.messages.forEach { message ->
+            if (message.id == null) {
+                allWritten = false
+                return@forEach
+            }
             val ok = firestoreService.setDocument(
                 "${userMessagesPath(uid)}/${message.id}",
                 message.toFields(),
@@ -227,6 +236,10 @@ class RemoteStoreRepositoryImpl(
     override fun removeRemoteMessageListener() = Unit
 
     override fun insertChat(chat: Chat): Flow<Result<Unit>> = flow {
+        if (chat.id == null) {
+            emit(Result.Failure(ERROR_INVALID_DOCUMENT_ID))
+            return@flow
+        }
         val token = idToken()
         val uid = uid()
         if (token.isEmpty() || uid.isEmpty()) {
@@ -278,6 +291,10 @@ class RemoteStoreRepositoryImpl(
     }
 
     override fun insertMessage(message: Message): Flow<Result<Unit>> = flow {
+        if (message.id == null) {
+            emit(Result.Failure(ERROR_INVALID_DOCUMENT_ID))
+            return@flow
+        }
         val token = idToken()
         val uid = uid()
         if (token.isEmpty() || uid.isEmpty()) {
