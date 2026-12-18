@@ -4,6 +4,7 @@ import com.vnteam.talktoai.CommonExtensions.EMPTY
 import com.vnteam.talktoai.data.network.onSuccess
 import com.vnteam.talktoai.domain.usecase.execute
 import com.vnteam.talktoai.presentation.uistates.LoginUIState
+import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.authorisation.AccountSwitchGuard
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.authorisation.ResetPasswordUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.authorisation.SignInAnonymouslyUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.authorisation.SignInWithEmailAndPasswordUseCase
@@ -25,6 +26,7 @@ class LoginViewModel(
     private val uidUseCase: UidUseCase,
     private val refreshTokenUseCase: RefreshTokenUseCase,
     private val syncRemoteUserUseCase: SyncRemoteUserUseCase,
+    private val accountSwitchGuard: AccountSwitchGuard,
 ) : BaseViewModel() {
 
     private val _uiState = MutableStateFlow(LoginUIState())
@@ -35,6 +37,7 @@ class LoginViewModel(
             when (val result = signInWithEmailAndPasswordUseCase.execute(Pair(email, password))) {
                 is com.vnteam.talktoai.data.network.Result.Success -> {
                     hideProgress()
+                    accountSwitchGuard.prepareFor(result.data?.localId)
                     result.data?.refreshToken?.let { refreshTokenUseCase.set(it) }
                     idTokenUseCase.set(result.data?.idToken.orEmpty())
                     userEmailUseCase.set(result.data?.email.orEmpty())
@@ -62,6 +65,7 @@ class LoginViewModel(
             when (val result = signInAnonymouslyUseCase.execute()) {
                 is com.vnteam.talktoai.data.network.Result.Success -> {
                     hideProgress()
+                    accountSwitchGuard.prepareFor(result.data?.localId)
                     result.data?.refreshToken?.let { refreshTokenUseCase.set(it) }
                     idTokenUseCase.set(result.data?.idToken.orEmpty())
                     userEmailUseCase.set(String.EMPTY)

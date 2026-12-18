@@ -28,6 +28,10 @@ import com.vnteam.talktoai.presentation.mapperimpls.MessageUIMapperImpl
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.ai.SendRequestUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.authorisation.ExchangeAndStoreTokenUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.authorisation.TokenRefreshManager
+import kotlinx.coroutines.flow.firstOrNull
+import com.vnteam.talktoai.data.network.Result
+import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.settings.UidUseCase
+import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.authorisation.AccountSwitchGuard
 import kotlin.time.Clock
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.settings.RefreshTokenUseCase
 import com.vnteam.talktoai.presentation.usecaseimpl.newUseCases.settings.UserEmailUseCase
@@ -162,6 +166,14 @@ val appModule = module {
     single { ExchangeAndStoreTokenUseCase(get(), get()) }
     single { TokenRefreshManager(get(), get(), get()) }
     single {
+        val uidUseCase = get<UidUseCase>()
+        val clearLocalDataUseCase = get<ClearLocalDataUseCase>()
+        AccountSwitchGuard(
+            readStoredUid = { (uidUseCase.get().firstOrNull() as? Result.Success)?.data },
+            clearLocalData = { clearLocalDataUseCase.execute() }
+        )
+    }
+    single {
         val tokenRefreshManager = get<TokenRefreshManager>()
         val idTokenUseCase = get<IdTokenUseCase>()
         val userEmailUseCase = get<UserEmailUseCase>()
@@ -214,7 +226,7 @@ val appModule = module {
         OnBoardingViewModel(get())
     }
     viewModel {
-        LoginViewModel(get(), get(), get(), get(), get(), get(), get(), get())
+        LoginViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get())
     }
     viewModel {
         SignUpViewModel(
